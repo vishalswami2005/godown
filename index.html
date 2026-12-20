@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Godown Pro - Warehouse Management</title>
+    <link rel="icon" href="data:," />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'] } } } };
+        }
+        window.addEventListener('DOMContentLoaded', function () {
+            if (typeof tailwind === 'undefined') {
+                var s = document.createElement('style');
+                s.textContent = '.hidden{display:none!important} .flex{display:flex}';
+                document.head.appendChild(s);
+            }
+        });
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0; padding: 0;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8fafc; color: #1e293b; -webkit-font-smoothing: antialiased;
+        }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .modal-backdrop { backdrop-filter: blur(2px); }
+        @media print { .no-print { display: none !important; } main { margin: 0 !important; padding: 0 !important; } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- ==================== AUTH SCREEN ==================== -->
+    <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
+            <div class="px-6 pt-7 pb-5 text-center bg-gradient-to-b from-indigo-50/70 to-white border-b border-slate-100">
+                <div class="w-12 h-12 mx-auto rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md mb-3">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                </div>
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Godown Pro</h1>
+                <p class="text-xs text-slate-500 mt-1">Smart Warehouse Inventory &amp; Live Backup</p>
+            </div>
+
+            <div id="authTabs" class="grid grid-cols-2 p-1.5 mx-6 mt-5 bg-slate-100 rounded-xl">
+                <button type="button" id="tabLogin" onclick="setAuthTab('login')" class="py-2 text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition">Sign In</button>
+                <button type="button" id="tabSignup" onclick="setAuthTab('signup')" class="py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Create Account</button>
+            </div>
+
+            <form id="authForm" onsubmit="handleAuthSubmit(event)" class="p-6 space-y-4">
+                <div id="authErrorBox" role="alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+                <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">
+                    <label>Website <input id="authWebsite" type="text" tabindex="-1" autocomplete="off" /></label>
+                </div>
+
+                <div id="signupNameGroup" class="hidden">
+                    <label for="authName" class="block text-xs font-semibold text-slate-600 mb-1.5">Full Name / Business Name</label>
+                    <input id="authName" type="text" placeholder="e.g. Sharma Trading Co." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                </div>
+                <div>
+                    <label for="authEmail" class="block text-xs font-semibold text-slate-600 mb-1.5">Gmail / Email Address</label>
+                    <input id="authEmail" type="email" required autocomplete="username" placeholder="yourname@gmail.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                </div>
+                <div>
+                    <label for="authPassword" class="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
+                    <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Minimum 6 characters" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                </div>
+                <button type="submit" id="authSubmitBtn" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">Sign In to Godown</button>
+                <div id="authLinks" class="flex items-center justify-between gap-2 text-xs">
+                    <span class="text-slate-400 py-1">2-step: password + e-mail OTP</span>
+                    <button type="button" onclick="openOtpPanel('reset')" class="font-semibold text-slate-600 hover:text-slate-900 py-1">Forgot password?</button>
+                </div>
+
+                <div class="relative flex items-center justify-center my-2">
+                    <div class="border-t border-slate-200 w-full"></div>
+                    <span class="bg-white px-3 text-[11px] font-medium text-slate-400 uppercase">or</span>
+                    <div class="border-t border-slate-200 w-full"></div>
+                </div>
+
+                <button type="button" onclick="handleQuickDemoLogin()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm border border-slate-200 transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                    Quick Demo Access (Instant Start)
+                </button>
+                <p class="text-[11px] text-slate-400 text-center leading-relaxed">Your data is saved locally in IndexedDB (works offline). Connect cloud backup later from the Backup page to sync across phone &amp; laptop.</p>
+            </form>
+
+            <!-- Email OTP / Forgot password panel -->
+            <div id="otpPanel" class="hidden p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 id="otpTitle" class="font-bold text-slate-900 text-base">Login with Email OTP</h2>
+                    <button type="button" onclick="closeOtpPanel()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">&larr; Back</button>
+                </div>
+                <div id="otpErrorBox" role="alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+                <div id="otpInfoBox" role="status" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium"></div>
+
+                <form id="otpStep1" onsubmit="handleOtpSend(event)" class="space-y-3">
+                    <div>
+                        <label for="otpEmail" class="block text-xs font-semibold text-slate-600 mb-1.5">Registered Email Address</label>
+                        <input id="otpEmail" type="email" required placeholder="yourname@gmail.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                    </div>
+                    <button type="submit" id="otpSendBtn" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">Send OTP to Email</button>
+                </form>
+
+                <form id="otpStep2" onsubmit="handleOtpVerify(event)" class="hidden space-y-3">
+                    <div>
+                        <label for="otpCode" class="block text-xs font-semibold text-slate-600 mb-1.5">Enter 6-digit OTP</label>
+                        <input id="otpCode" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required placeholder="------" class="w-full px-3.5 py-2.5 text-center text-xl tracking-[0.5em] font-bold border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                    </div>
+                    <div id="otpResetFields" class="hidden space-y-3">
+                        <label for="otpNewPw" class="sr-only">New password</label>
+                        <input id="otpNewPw" type="password" minlength="6" autocomplete="new-password" placeholder="New password (min 6 characters)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <label for="otpNewPw2" class="sr-only">Confirm new password</label>
+                        <input id="otpNewPw2" type="password" minlength="6" autocomplete="new-password" placeholder="Confirm new password" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                    <button type="submit" id="otpVerifyBtn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">Verify &amp; Login</button>
+                    <button type="button" id="otpResendBtn" onclick="handleOtpResend()" disabled class="w-full py-2 px-4 rounded-xl bg-slate-100 text-slate-600 font-semibold text-xs border border-slate-200 disabled:opacity-60 transition">Resend OTP</button>
+                </form>
+
+                <details id="otpServerSetup" class="text-xs border-t border-slate-100 pt-3">
+                    <summary class="cursor-pointer font-semibold text-indigo-600">OTP server address (Node.js)</summary>
+                    <p class="mt-2 text-slate-600">If this website is opened from your Godown OTP server, leave the box empty. Otherwise enter the server address, for example <code>https://otp.yoursite.com</code>.</p>
+                    <div class="mt-2 space-y-2">
+                        <input id="apiBaseInput" type="url" placeholder="https://otp.yoursite.com (empty = same website)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+                        <button type="button" onclick="saveApiBase()" class="w-full py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800">Save &amp; test connection</button>
+                    </div>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== APP SHELL ==================== -->
+    <div id="appShell" class="hidden min-h-screen flex bg-slate-50">
+        <div id="sidebarOverlay" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 bg-slate-900/50 hidden lg:hidden no-print"></div>
+
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-slate-900 text-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 no-print">
+            <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                    </div>
+                    <div>
+                        <div class="font-bold text-white text-sm leading-tight">Godown Pro</div>
+                        <div class="text-[11px] text-slate-400">Warehouse ERP</div>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Close menu">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+
+            <nav class="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Main navigation">
+                <button type="button" onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                    <span>Dashboard</span>
+                </button>
+                <button type="button" onclick="switchView('inventory')" id="nav-inventory" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
+                        <span>Inventory</span>
+                    </span>
+                    <span id="sidebarLowBadge" class="hidden px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-500 text-white">0</span>
+                </button>
+                <button type="button" onclick="switchView('transactions')" id="nav-transactions" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                    <span>Transactions Log</span>
+                </button>
+                <button type="button" onclick="switchView('reports')" id="nav-reports" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" /></svg>
+                    <span>Backup &amp; Sync</span>
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800 space-y-3">
+                <div class="flex items-center gap-2.5">
+                    <div id="userAvatar" class="w-9 h-9 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 flex items-center justify-center font-bold text-sm shrink-0">G</div>
+                    <div class="min-w-0">
+                        <div id="sidebarUserName" class="text-xs font-semibold text-white truncate">Godown Manager</div>
+                        <div id="sidebarUserEmail" class="text-[11px] text-slate-400 truncate">demo@gmail.com</div>
+                    </div>
+                </div>
+                <button type="button" onclick="handleLogout()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col min-w-0">
+            <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Open menu">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                    </button>
+                    <h1 id="pageTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">Dashboard Overview</h1>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <button type="button" id="syncStatusPill" onclick="switchView('reports')" title="Backup & sync status" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                        <span id="syncDot" class="w-2 h-2 rounded-full bg-blue-500"></span>
+                        <span id="syncStatusText" class="hidden sm:inline">Starting…</span>
+                    </button>
+
+                    <button type="button" onclick="downloadExcelWorkbook()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                        <span class="hidden sm:inline">Excel Sheet</span>
+                    </button>
+                    <button type="button" onclick="downloadStockPdf()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition">
+                        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        <span class="hidden sm:inline">PDF Report</span>
+                    </button>
+                    <button type="button" onclick="openItemModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                        <span>Add Item</span>
+                    </button>
+                </div>
+            </header>
+
+            <div id="offlineBanner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-medium px-4 py-2 text-center no-print">
+                You are offline. Everything you enter is saved on this device and will upload automatically when you are back online.
+            </div>
+
+            <main class="flex-1 p-3.5 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
+
+                <!-- ============ 1. DASHBOARD ============ -->
+                <section id="view-dashboard" class="space-y-5 sm:space-y-6">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Total Items</span>
+                                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                                </span>
+                            </div>
+                            <div id="kpiTotalItems" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">0</div>
+                            <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Active SKUs</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Stock Units</span>
+                                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
+                                </span>
+                            </div>
+                            <div id="kpiTotalUnits" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">0</div>
+                            <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Bags, kg, tins &amp; boxes</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Low Stock</span>
+                                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                </span>
+                            </div>
+                            <div id="kpiLowStock" class="text-xl sm:text-2xl font-bold text-amber-600 mt-2">0</div>
+                            <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Need restock</div>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Total Value</span>
+                                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                </span>
+                            </div>
+                            <div id="kpiTotalValue" class="text-lg sm:text-2xl font-bold text-slate-900 mt-2 truncate">₹0</div>
+                            <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Godown valuation</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+                        <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm flex flex-col">
+                            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                                <div>
+                                    <h2 class="font-semibold text-slate-900 text-sm">Low Stock Alerts</h2>
+                                    <p class="text-xs text-slate-500">Items needing immediate restock</p>
+                                </div>
+                                <button type="button" onclick="switchView('inventory')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 py-1 px-2">View All</button>
+                            </div>
+                            <div id="dashboardLowStockList" class="p-4 space-y-2.5 flex-1"></div>
+                        </div>
+
+                        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                                <div>
+                                    <h2 class="font-semibold text-slate-900 text-sm">Recent Stock Movements</h2>
+                                    <p class="text-xs text-slate-500">Latest inward &amp; outward entries</p>
+                                </div>
+                                <button type="button" onclick="switchView('transactions')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 py-1 px-2">Full Log</button>
+                            </div>
+                            <div class="hidden md:block overflow-x-auto flex-1">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                            <th class="py-3 px-4 font-semibold">Date &amp; Time</th>
+                                            <th class="py-3 px-4 font-semibold">Item</th>
+                                            <th class="py-3 px-4 font-semibold">Type</th>
+                                            <th class="py-3 px-4 font-semibold">Qty</th>
+                                            <th class="py-3 px-4 font-semibold">Note</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashboardRecentTxBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                                </table>
+                            </div>
+                            <div id="dashboardRecentTxMobile" class="md:hidden divide-y divide-slate-100"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============ 2. INVENTORY ============ -->
+                <section id="view-inventory" class="hidden space-y-4 sm:space-y-5">
+                    <div class="bg-white rounded-xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                        <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 flex-1">
+                            <div class="relative flex-1 max-w-md">
+                                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                <label for="invSearch" class="sr-only">Search inventory</label>
+                                <input id="invSearch" type="text" oninput="debouncedRenderInventory()" placeholder="Search SKU, item name, or location..." class="w-full pl-10 pr-4 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                            </div>
+                            <div class="grid grid-cols-2 sm:flex gap-2.5">
+                                <label for="invCategoryFilter" class="sr-only">Filter by category</label>
+                                <select id="invCategoryFilter" onchange="resetInvPageAndRender()" class="px-3 py-2.5 sm:py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <option value="ALL">All Categories</option>
+                                </select>
+                                <label for="invStatusFilter" class="sr-only">Filter by status</label>
+                                <select id="invStatusFilter" onchange="resetInvPageAndRender()" class="px-3 py-2.5 sm:py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <option value="ALL">All Status</option>
+                                    <option value="IN_STOCK">In Stock</option>
+                                    <option value="LOW_STOCK">Low Stock</option>
+                                    <option value="OUT_OF_STOCK">Out of Stock</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openItemModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                            Add New Item
+                        </button>
+                    </div>
+
+                    <div class="hidden md:block bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                        <th class="py-3.5 px-4 font-semibold">SKU</th>
+                                        <th class="py-3.5 px-4 font-semibold">Item Name</th>
+                                        <th class="py-3.5 px-4 font-semibold">Category</th>
+                                        <th class="py-3.5 px-4 font-semibold">Location</th>
+                                        <th class="py-3.5 px-4 font-semibold">Stock Qty</th>
+                                        <th class="py-3.5 px-4 font-semibold">Unit Price</th>
+                                        <th class="py-3.5 px-4 font-semibold">Total Value</th>
+                                        <th class="py-3.5 px-4 font-semibold">Status</th>
+                                        <th class="py-3.5 px-4 font-semibold text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div id="inventoryMobileCards" class="md:hidden space-y-3"></div>
+                    <div id="invLoadMoreWrap" class="hidden text-center pt-2">
+                        <button type="button" onclick="loadMoreInventory()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 shadow-sm">Load More Items</button>
+                    </div>
+                </section>
+
+                <!-- ============ 3. TRANSACTIONS ============ -->
+                <section id="view-transactions" class="hidden space-y-4 sm:space-y-5">
+                    <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-semibold text-slate-900">Stock Movement History</h2>
+                            <p class="text-xs text-slate-500">Complete audit log of all inward and outward entries</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="setTxFilter('ALL')" id="txFilter-ALL" class="tx-filter-btn px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition">All</button>
+                            <button type="button" onclick="setTxFilter('IN')" id="txFilter-IN" class="tx-filter-btn px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition">Stock IN</button>
+                            <button type="button" onclick="setTxFilter('OUT')" id="txFilter-OUT" class="tx-filter-btn px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition">Stock OUT</button>
+                            <button type="button" onclick="downloadTransactionsPdf()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">Ledger PDF</button>
+                            <button type="button" onclick="downloadExcelWorkbook()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition">Excel (.xlsx)</button>
+                        </div>
+                    </div>
+
+                    <div class="hidden md:block bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                        <th class="py-3.5 px-4 font-semibold">Date &amp; Time</th>
+                                        <th class="py-3.5 px-4 font-semibold">SKU</th>
+                                        <th class="py-3.5 px-4 font-semibold">Item Name</th>
+                                        <th class="py-3.5 px-4 font-semibold">Movement</th>
+                                        <th class="py-3.5 px-4 font-semibold">Quantity</th>
+                                        <th class="py-3.5 px-4 font-semibold">Note / Party</th>
+                                        <th class="py-3.5 px-4 font-semibold text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fullTxTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div id="fullTxMobileCards" class="md:hidden space-y-2.5"></div>
+                    <div id="txLoadMoreWrap" class="hidden text-center pt-2">
+                        <button type="button" onclick="loadMoreTx()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 shadow-sm">Load More Transactions</button>
+                    </div>
+                </section>
+
+                <!-- ============ 4. BACKUP & SYNC ============ -->
+                <section id="view-reports" class="hidden space-y-5">
+                    <div id="cloudStatusBox" class="p-4 rounded-2xl border text-sm font-medium bg-blue-50 border-blue-200 text-blue-800"></div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <!-- Gmail / file backup -->
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-slate-900 text-base">Gmail &amp; File Backup</h2>
+                                    <p class="text-xs text-slate-500">Email yourself a full copy or save it as a file</p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="backupGmailInput" class="block text-xs font-semibold text-slate-600 mb-1.5">Target Gmail Address</label>
+                                <input id="backupGmailInput" type="email" placeholder="yourname@gmail.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <button type="button" onclick="sendBackupToGmail()" class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                                    Send Backup to Gmail
+                                </button>
+                                <button type="button" onclick="exportJsonBackup()" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                    Download JSON
+                                </button>
+                            </div>
+                            <button type="button" onclick="copyFullBackupJson()" class="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold text-sm transition">Copy Full Backup JSON</button>
+                            <p id="lastBackupLabel" class="text-xs text-slate-500">No manual backup taken in this session yet.</p>
+                        </div>
+
+                        <!-- Excel / PDF / Restore -->
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-slate-900 text-base">Excel, PDF Reports &amp; Restore</h2>
+                                    <p class="text-xs text-slate-500">Download sheets and PDFs, or restore a saved backup</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <button type="button" onclick="downloadExcelWorkbook()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">Excel Workbook (.xlsx)</button>
+                                <button type="button" onclick="downloadCsvExport()" class="py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition">Stock Sheet (.csv)</button>
+                                <button type="button" onclick="downloadStockPdf()" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">Stock Valuation PDF</button>
+                                <button type="button" onclick="downloadTransactionsPdf()" class="py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition">IN / OUT Ledger PDF</button>
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-100">
+                                <label for="restoreFileInput" class="block text-xs font-semibold text-slate-600 mb-2">Restore from Backup (.json)</label>
+                                <input id="restoreFileInput" type="file" accept=".json,application/json" onchange="handleRestoreFile(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" />
+                            </div>
+                        </div>
+
+                        <!-- Login security -->
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-slate-900 text-base">Login Security</h2>
+                                    <p class="text-xs text-slate-500">Two-step login and attack alerts</p>
+                                </div>
+                            </div>
+                            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                                <span class="text-sm font-semibold text-slate-700">Two-step login: password + e-mail OTP</span>
+                                <input id="twoStepToggle" type="checkbox" onchange="toggleTwoStep(this.checked)" class="w-5 h-5 accent-indigo-600 shrink-0" />
+                            </label>
+                            <p id="twoStepStatus" class="text-xs text-slate-500"></p>
+                        </div>
+
+                        <!-- Daily automatic PDF -->
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-slate-900 text-base">Daily Automatic PDF</h2>
+                                    <p class="text-xs text-slate-500">Dashboard + Inventory + Transactions, with rates &amp; values</p>
+                                </div>
+                            </div>
+                            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                                <span class="text-sm font-semibold text-slate-700">Ask me to save the full PDF every 24 hours</span>
+                                <input id="autoPdfToggle" type="checkbox" onchange="toggleAutoPdf(this.checked)" class="w-5 h-5 accent-indigo-600 shrink-0" />
+                            </label>
+                            <p id="autoPdfStatus" class="text-xs text-slate-500"></p>
+                            <button type="button" onclick="saveFullReport()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition">Download Full Report PDF now</button>
+                        </div>
+
+                        <!-- Restore points -->
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    </div>
+                                    <div>
+                                        <h2 class="font-bold text-slate-900 text-base">Offline Restore Points</h2>
+                                        <p class="text-xs text-slate-500">Stored in IndexedDB (high capacity)</p>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="backupNow()" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-amber-500 hover:bg-amber-600 shadow-sm transition">Backup Now</button>
+                            </div>
+                            <div id="snapshotList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+                        </div>
+
+                        <!-- Cloud setup -->
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-slate-900 text-base">Live Online Backup (Cloud)</h2>
+                                    <p class="text-xs text-slate-500">Real-time sync across all your devices</p>
+                                </div>
+                            </div>
+
+                            <div id="cloudEnvNote" class="hidden text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3">Cloud is provided by the host environment; no setup needed.</div>
+
+                            <div id="cloudSetupArea" class="space-y-3">
+                                <ol class="text-xs text-slate-600 space-y-1 list-decimal pl-4">
+                                    <li>Create a free project at <span class="font-semibold">console.firebase.google.com</span>.</li>
+                                    <li>Build &rarr; <b>Authentication</b> &rarr; enable <b>Email/Password</b>.</li>
+                                    <li>Build &rarr; <b>Firestore Database</b> &rarr; create database, then paste the rules below.</li>
+                                    <li>Project settings &rarr; Your apps &rarr; Web app &rarr; copy the <code>firebaseConfig</code> and paste it here.</li>
+                                </ol>
+                                <label for="cloudConfigInput" class="sr-only">Firebase Config JSON</label>
+                                <textarea id="cloudConfigInput" rows="5" spellcheck="false" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }' class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                                <label for="cloudPwInput" class="sr-only">Account password</label>
+                                <input id="cloudPwInput" type="password" autocomplete="current-password" placeholder="Your Godown account password (used to sign in to the cloud)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <button type="button" onclick="connectCloud()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">Connect &amp; Sync</button>
+                                    <button type="button" onclick="disconnectCloud()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm border border-slate-200 transition">Disconnect</button>
+                                </div>
+                                <details class="text-xs">
+                                    <summary class="cursor-pointer font-semibold text-indigo-600">Firestore security rules (paste in Firebase)</summary>
+                                    <pre id="rulesText" class="mt-2 p-3 bg-slate-900 text-slate-100 rounded-xl overflow-x-auto text-[11px] leading-relaxed">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/{appId}/users/{userId}/{document=**} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId;
+    }
+  }
+}</pre>
+                                    <button type="button" onclick="copyRules()" class="mt-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Copy rules</button>
+                                </details>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Mobile bottom nav -->
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] safe-bottom no-print" aria-label="Mobile navigation">
+            <div class="grid grid-cols-4 h-16">
+                <button type="button" onclick="switchView('dashboard')" id="mnav-dashboard" class="mnav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                    <span>Home</span>
+                </button>
+                <button type="button" onclick="switchView('inventory')" id="mnav-inventory" class="mnav-btn relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
+                    <span>Stock</span>
+                    <span id="mobileLowBadge" class="hidden absolute top-1.5 right-4 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold items-center justify-center">0</span>
+                </button>
+                <button type="button" onclick="switchView('transactions')" id="mnav-transactions" class="mnav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                    <span>Ledger</span>
+                </button>
+                <button type="button" onclick="switchView('reports')" id="mnav-reports" class="mnav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" /></svg>
+                    <span>Backup</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+    <div id="viewItemModal" role="dialog" aria-modal="true" aria-labelledby="viewItemName" onclick="if(event.target===this) closeModal('viewItemModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 modal-backdrop p-3 sm:p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 sticky top-0 z-10">
+                <div>
+                    <span id="viewItemSku" class="font-mono text-xs font-semibold text-indigo-600">SKU</span>
+                    <h3 id="viewItemName" class="font-bold text-slate-900 text-lg leading-tight">Item Name</h3>
+                </div>
+                <button type="button" aria-label="Close modal" onclick="closeModal('viewItemModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <div id="viewItemBody" class="p-5 sm:p-6 space-y-4"></div>
+        </div>
+    </div>
+
+    <div id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle" onclick="if(event.target===this) closeModal('itemModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 modal-backdrop p-3 sm:p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <h3 id="itemModalTitle" class="font-bold text-slate-900 text-base">Add New Stock Item</h3>
+                <button type="button" aria-label="Close modal" onclick="closeModal('itemModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form id="itemForm" onsubmit="handleSaveItem(event)" class="p-5 sm:p-6 space-y-4">
+                <input type="hidden" id="itemId" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="itemSku" class="block text-xs font-semibold text-slate-600 mb-1">SKU / Item Code *</label>
+                        <input id="itemSku" type="text" required placeholder="GDN-107" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                    <div>
+                        <label for="itemCategory" class="block text-xs font-semibold text-slate-600 mb-1">Category *</label>
+                        <input id="itemCategory" type="text" required placeholder="Grains / Cement / Oil" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                </div>
+                <div>
+                    <label for="itemName" class="block text-xs font-semibold text-slate-600 mb-1">Item Name *</label>
+                    <input id="itemName" type="text" required placeholder="e.g. Sharbati Wheat 50kg" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="itemLocation" class="block text-xs font-semibold text-slate-600 mb-1">Godown / Rack Location</label>
+                        <input id="itemLocation" type="text" placeholder="Godown A - Rack 1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                    <div>
+                        <label for="itemUnit" class="block text-xs font-semibold text-slate-600 mb-1">Unit *</label>
+                        <input id="itemUnit" type="text" required value="Bags" placeholder="Bags, Kg, Boxes, Tins" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label for="itemQty" class="block text-xs font-semibold text-slate-600 mb-1">Stock Qty *</label>
+                        <input id="itemQty" type="number" min="0" step="any" required value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                    <div>
+                        <label for="itemMin" class="block text-xs font-semibold text-slate-600 mb-1">Min Alert *</label>
+                        <input id="itemMin" type="number" min="0" step="any" required value="10" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                    <div>
+                        <label for="itemPrice" class="block text-xs font-semibold text-slate-600 mb-1">Rate (₹) *</label>
+                        <input id="itemPrice" type="number" min="0" step="0.01" required value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('itemModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">Save Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="stockModal" role="dialog" aria-modal="true" aria-labelledby="stockModalTitle" onclick="if(event.target===this) closeModal('stockModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 modal-backdrop p-3 sm:p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <h3 id="stockModalTitle" class="font-bold text-slate-900 text-base">Stock Movement</h3>
+                <button type="button" aria-label="Close modal" onclick="closeModal('stockModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form id="stockForm" onsubmit="handleStockSubmit(event)" class="p-5 sm:p-6 space-y-4">
+                <input type="hidden" id="stockItemId" />
+                <input type="hidden" id="stockType" />
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div id="stockItemLabel" class="font-semibold text-slate-900 text-sm">Item Name</div>
+                    <div id="stockCurrentLabel" class="text-xs text-slate-500 mt-0.5">Current Stock: 0</div>
+                </div>
+                <div>
+                    <label for="stockQtyInput" class="block text-xs font-semibold text-slate-600 mb-1">Quantity *</label>
+                    <input id="stockQtyInput" type="number" min="0.001" step="any" required placeholder="Enter quantity" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                    <label for="stockNoteInput" class="block text-xs font-semibold text-slate-600 mb-1">Party / Challan / Remarks</label>
+                    <input id="stockNoteInput" type="text" placeholder="e.g. Bill #405 - Verma Traders" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('stockModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+                    <button type="submit" id="stockSubmitBtn" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm">Confirm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" onclick="if(event.target===this) closeModal('confirmModal')" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/50 modal-backdrop p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+            <h3 id="confirmTitle" class="font-bold text-slate-900 text-base">Confirm</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600">Are you sure?</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('confirmModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+                <button type="button" id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dailyPdfModal" role="dialog" aria-modal="true" aria-labelledby="dailyPdfTitle" onclick="if(event.target===this) snoozePdf()" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-900/50 modal-backdrop p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                </div>
+                <h3 id="dailyPdfTitle" class="font-bold text-slate-900 text-base">Daily report is ready</h3>
+            </div>
+            <p class="text-sm text-slate-600">Save today's full PDF (Dashboard, Inventory and Transactions Log). If you skip it, I will ask again in 5 minutes.</p>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" onclick="snoozePdf()" class="py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Remind in 5 min</button>
+                <button type="button" onclick="saveFullReport()" class="py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">Save PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite" class="fixed bottom-20 lg:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-[70] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastInner" class="px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 flex items-center justify-between sm:justify-start gap-3">
+            <span id="toastMessage">Saved!</span>
+            <button type="button" id="toastUndoBtn" class="hidden pointer-events-auto px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold text-white transition">Undo</button>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script type="module">
+        // =====================================================================
+        // 1. CONSTANTS, INDEXEDDB + LOCALSTORAGE HELPERS, STATE
+        // =====================================================================
+        const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'godown-pro-app';
+        const ENV_CFG = (typeof __firebase_config !== 'undefined' && __firebase_config) ? __firebase_config : null;
+        const FB = 'https://www.gstatic.com/firebasejs/11.6.1/';
+        const K = { accounts: 'godown:accounts', session: 'godown:session' };
+        const DEMO_ID = '__demo__';
+        const PAGE_SIZE = 50;
+
+        const dataKey = (id) => 'godown:data:' + id;
+        const snapKey = (id) => 'godown:snaps:' + id;
+        const cloudKey = (id) => 'godown:cloudConfig:' + (id || 'default');
+
+        const ls = {
+            get(k, fallback = null) {
+                try { const v = localStorage.getItem(k); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
+            },
+            set(k, v) {
+                try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
+            },
+            del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+        };
+
+        // IndexedDB wrapper (avoids 5MB localStorage quota exhaustion for data & snapshots)
+        const idb = (() => {
+            let dbPromise = null;
+            function open() {
+                if (!window.indexedDB) return Promise.resolve(null);
+                if (!dbPromise) {
+                    dbPromise = new Promise((resolve) => {
+                        const req = indexedDB.open('GodownProDB', 1);
+                        req.onupgradeneeded = () => {
+                            if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv');
+                        };
+                        req.onsuccess = () => resolve(req.result);
+                        req.onerror = () => resolve(null);
+                    });
+                }
+                return dbPromise;
+            }
+            return {
+                async get(key, fallback = null) {
+                    const db = await open();
+                    if (!db) return ls.get(key, fallback);
+                    return new Promise((resolve) => {
+                        const tx = db.transaction('kv', 'readonly');
+                        const req = tx.objectStore('kv').get(key);
+                        req.onsuccess = () => resolve(req.result !== undefined ? req.result : ls.get(key, fallback));
+                        req.onerror = () => resolve(ls.get(key, fallback));
+                    });
+                },
+                async set(key, val) {
+                    const db = await open();
+                    if (!db) return ls.set(key, val);
+                    return new Promise((resolve) => {
+                        const tx = db.transaction('kv', 'readwrite');
+                        tx.objectStore('kv').put(val, key);
+                        tx.oncomplete = () => resolve(true);
+                        tx.onerror = () => resolve(ls.set(key, val));
+                    });
+                }
+            };
+        })();
+
+        const STARTER_ITEMS = [
+            { id: 'item-1', sku: 'GDN-101', name: 'Sharbati Wheat (50kg)', category: 'Grains', location: 'Godown A - Bay 1', unit: 'Bags', quantity: 145, minStockLevel: 40, unitPrice: 1650 },
+            { id: 'item-2', sku: 'GDN-102', name: 'Basmati Rice Premium (25kg)', category: 'Grains', location: 'Godown A - Bay 2', unit: 'Bags', quantity: 22, minStockLevel: 30, unitPrice: 2450 },
+            { id: 'item-3', sku: 'GDN-103', name: 'UltraTech Cement OPC 53', category: 'Construction', location: 'Godown B - Shed 1', unit: 'Bags', quantity: 320, minStockLevel: 100, unitPrice: 395 },
+            { id: 'item-4', sku: 'GDN-104', name: 'Kachi Ghani Mustard Oil (15L)', category: 'Edible Oil', location: 'Godown C - Rack 4', unit: 'Tins', quantity: 14, minStockLevel: 20, unitPrice: 2180 },
+            { id: 'item-5', sku: 'GDN-105', name: 'Refined Sugar M-30 (50kg)', category: 'Grocery', location: 'Godown A - Bay 3', unit: 'Bags', quantity: 85, minStockLevel: 25, unitPrice: 2050 },
+            { id: 'item-6', sku: 'GDN-106', name: 'Toor Dal Unpolished (30kg)', category: 'Pulses', location: 'Godown C - Rack 2', unit: 'Bags', quantity: 48, minStockLevel: 15, unitPrice: 3840 }
+        ];
+        const starterTxs = () => [
+            { id: 'tx-1', itemId: 'item-1', sku: 'GDN-101', itemName: 'Sharbati Wheat (50kg)', type: 'IN', quantity: 145, unitPrice: 1650, note: 'Opening Stock - MP Mandi', createdAt: new Date(Date.now() - 86400000 * 3).toISOString() },
+            { id: 'tx-2', itemId: 'item-3', sku: 'GDN-103', itemName: 'UltraTech Cement OPC 53', type: 'IN', quantity: 350, unitPrice: 395, note: 'Truck #RJ14-GB-4421', createdAt: new Date(Date.now() - 86400000 * 2).toISOString() },
+            { id: 'tx-3', itemId: 'item-3', sku: 'GDN-103', itemName: 'UltraTech Cement OPC 53', type: 'OUT', quantity: 30, unitPrice: 395, note: 'Dispatch - Balaji Builders', createdAt: new Date(Date.now() - 86400000).toISOString() },
+            { id: 'tx-4', itemId: 'item-2', sku: 'GDN-102', itemName: 'Basmati Rice Premium (25kg)', type: 'OUT', quantity: 18, unitPrice: 2450, note: 'Bill #INV-209 - Gupta Mart', createdAt: new Date(Date.now() - 3600000 * 5).toISOString() },
+            { id: 'tx-5', itemId: 'item-4', sku: 'GDN-104', itemName: 'Kachi Ghani Mustard Oil (15L)', type: 'IN', quantity: 14, unitPrice: 2180, note: 'Challan #88 - Jaipur Oil Mills', createdAt: new Date(Date.now() - 3600000 * 2).toISOString() }
+        ];
+
+        const state = {
+            authMode: 'login',
+            profile: null,
+            items: [],
+            transactions: [],
+            tombstones: {},
+            txFilter: 'ALL',
+            currentView: 'dashboard',
+            lastBackupTime: null,
+            invLimit: PAGE_SIZE,
+            txLimit: PAGE_SIZE
+        };
+
+        const cloud = {
+            fb: null, db: null, auth: null, user: null,
+            ready: false, busy: false, error: '',
+            unsubs: [], reconciled: {},
+            meta: { items: { pending: false }, transactions: { pending: false } }
+        };
+
+        let sessionCreds = null;
+        let pendingConfirmAction = null;
+        let pendingUndoAction = null;
+        let toastTimer = null;
+        let snapTimer = null;
+        let searchTimer = null;
+        let lastSnapSig = '';
+        let lastAutoSnapAt = 0;
+
+        // =====================================================================
+        // 2. UTILITIES
+        // =====================================================================
+        const $ = (id) => document.getElementById(id);
+        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        function secureSalt() {
+            if (window.crypto && crypto.getRandomValues) {
+                const a = new Uint8Array(16);
+                crypto.getRandomValues(a);
+                return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+            }
+            return uid() + uid();
+        }
+        const cleanId = (s) => String(s || '').replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 60);
+        const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+        const roundQty = (v) => Math.max(0, Math.round(num(v) * 1000) / 1000);
+        const accountId = () => (state.profile && state.profile.demo) ? DEMO_ID : (state.profile ? state.profile.email : '');
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        // Prevent CSV/Excel formula injection
+        function safeCell(val) {
+            const s = String(val ?? '');
+            return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+        }
+        function formatINR(amount) {
+            return '₹' + Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+        function formatQty(q) {
+            return Number(q || 0).toLocaleString('en-IN', { maximumFractionDigits: 3 });
+        }
+        function formatDateTime(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            if (isNaN(d)) return '—';
+            return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        }
+        function stampDate() { return new Date().toISOString().slice(0, 10); }
+
+        function normalizeItem(i) {
+            if (!i || typeof i !== 'object') return null;
+            const sku = String(i.sku || '').trim();
+            const name = String(i.name || '').trim();
+            if (!sku && !name) return null;
+            return {
+                id: cleanId(i.id) || ('item-' + uid()),
+                sku, name,
+                category: String(i.category || '').trim(),
+                location: String(i.location || '').trim(),
+                unit: String(i.unit || 'Bags').trim() || 'Bags',
+                quantity: roundQty(i.quantity),
+                minStockLevel: roundQty(i.minStockLevel ?? 10),
+                unitPrice: Math.max(0, num(i.unitPrice)),
+                updatedAt: num(i.updatedAt),
+                createdAt: num(i.createdAt)
+            };
+        }
+        function normalizeTx(t) {
+            if (!t || typeof t !== 'object') return null;
+            const d = new Date(t.createdAt);
+            return {
+                id: cleanId(t.id) || ('tx-' + uid()),
+                itemId: cleanId(t.itemId),
+                sku: String(t.sku || ''),
+                itemName: String(t.itemName || ''),
+                type: t.type === 'OUT' ? 'OUT' : 'IN',
+                quantity: roundQty(t.quantity),
+                unitPrice: t.unitPrice != null ? Math.max(0, num(t.unitPrice)) : null,
+                note: String(t.note || ''),
+                createdAt: isNaN(d) ? new Date().toISOString() : d.toISOString()
+            };
+        }
+        function sortState() {
+            state.items.sort((a, b) => (a.sku || '').localeCompare(b.sku || ''));
+            state.transactions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        }
+        function getItemStatus(item) {
+            if (item.quantity <= 0) return { key: 'OUT_OF_STOCK', label: 'Out of Stock', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+            if (item.quantity <= (item.minStockLevel ?? 10)) return { key: 'LOW_STOCK', label: 'Low Stock', cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+            return { key: 'IN_STOCK', label: 'In Stock', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+        }
+
+        function showToast(message, type = 'success', undoAction = null) {
+            const toast = $('toast'), inner = $('toastInner'), undoBtn = $('toastUndoBtn');
+            $('toastMessage').textContent = message;
+            inner.className = 'px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white flex items-center justify-between sm:justify-start gap-3 ' +
+                (type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600');
+            pendingUndoAction = undoAction;
+            undoBtn.classList.toggle('hidden', !undoAction);
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+                pendingUndoAction = null;
+            }, undoAction ? 5500 : 3200);
+        }
+        $('toastUndoBtn').addEventListener('click', () => {
+            const fn = pendingUndoAction; pendingUndoAction = null;
+            $('toast').classList.add('translate-y-24', 'opacity-0');
+            if (fn) fn();
+        });
+
+        async function copyToClipboard(text, successMsg = 'Copied to clipboard!') {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    showToast(successMsg, 'success');
+                    return;
+                }
+            } catch (e) { /* fall through */ }
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed'; ta.style.left = '-9999px';
+                document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(ok ? successMsg : 'Unable to copy text', ok ? 'success' : 'error');
+            } catch (err) { showToast('Copy failed: ' + err.message, 'error'); }
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        // =====================================================================
+        // 3. LOCAL-FIRST DATA LAYER (IndexedDB + cross-tab sync)
+        // =====================================================================
+        function persistLocal() {
+            if (!state.profile) return;
+            const payload = { items: state.items, transactions: state.transactions, tombstones: state.tombstones, savedAt: Date.now() };
+            const acct = accountId();
+            idb.set(dataKey(acct), payload).then(ok => {
+                if (!ok) showToast('Device storage is full or blocked. Download a backup now!', 'error');
+                else ls.set('godown:syncPing:' + acct, Date.now());     // ping other tabs only AFTER the data is really written
+            });
+            scheduleSnapshot();
+        }
+        async function loadLocal() {
+            const d = await idb.get(dataKey(accountId()));
+            if (!d) return false;
+            state.items = (d.items || []).map(normalizeItem).filter(Boolean);
+            state.transactions = (d.transactions || []).map(normalizeTx).filter(Boolean);
+            state.tombstones = d.tombstones && typeof d.tombstones === 'object' ? d.tombstones : {};
+            sortState();
+            return true;
+        }
+
+        window.addEventListener('storage', async (e) => {
+            if (state.profile && e.key === 'godown:syncPing:' + accountId()) {
+                await loadLocal();
+                renderAll();
+            }
+        });
+
+        function saveItem(item) {
+            item.updatedAt = Date.now();
+            const i = state.items.findIndex(x => x.id === item.id);
+            if (i >= 0) state.items[i] = item; else state.items.push(item);
+            delete state.tombstones['items/' + item.id];
+            sortState(); persistLocal(); cloudPush('items', item); renderAll();
+        }
+        function removeItem(id) {
+            const removed = state.items.find(x => x.id === id);
+            state.items = state.items.filter(x => x.id !== id);
+            state.tombstones['items/' + id] = Date.now();
+            persistLocal(); cloudDelete('items', id); renderAll();
+            return removed;
+        }
+        function saveTx(tx) {
+            state.transactions.push(tx);
+            delete state.tombstones['transactions/' + tx.id];
+            sortState(); persistLocal(); cloudPush('transactions', tx); renderAll();
+        }
+        function removeTx(id) {
+            const removed = state.transactions.find(x => x.id === id);
+            state.transactions = state.transactions.filter(x => x.id !== id);
+            state.tombstones['transactions/' + id] = Date.now();
+            persistLocal(); cloudDelete('transactions', id); renderAll();
+            return removed;
+        }
+
+        // =====================================================================
+        // 4. RESTORE POINTS (stored in IndexedDB)
+        // =====================================================================
+        async function readSnaps() { return (await idb.get(snapKey(accountId()), [])) || []; }
+        async function takeSnapshot(label = 'auto') {
+            if (!state.profile) return null;
+            const sig = JSON.stringify([state.items, state.transactions]);
+            if (label === 'auto' && sig === lastSnapSig) return null;
+            lastSnapSig = sig;
+            let snaps = await readSnaps();
+            const snap = {
+                id: uid(), time: Date.now(), label,
+                items: state.items.length, txs: state.transactions.length,
+                data: { items: state.items, transactions: state.transactions }
+            };
+            snaps.unshift(snap);
+            const trim = (n) => [...snaps.filter(s => s.label === 'auto').slice(0, n), ...snaps.filter(s => s.label !== 'auto').slice(0, n)].sort((a, b) => b.time - a.time);
+            snaps = trim(8);
+            await idb.set(snapKey(accountId()), snaps);
+            if (label === 'auto') lastAutoSnapAt = Date.now();
+            return snap;
+        }
+        function scheduleSnapshot() {
+            clearTimeout(snapTimer);
+            snapTimer = setTimeout(async () => {
+                if (Date.now() - lastAutoSnapAt > 10 * 60 * 1000) {
+                    await takeSnapshot('auto');
+                    if (state.currentView === 'reports') renderBackupView();
+                }
+            }, 5000);
+        }
+        async function backupNow() {
+            await takeSnapshot('manual');
+            renderBackupView();
+            showToast('Restore point saved on this device.', 'success');
+        }
+        async function restoreSnapshot(id) {
+            const snaps = await readSnaps();
+            const snap = snaps.find(s => s.id === id);
+            if (!snap) return;
+            askConfirm('Restore this backup?',
+                `Replace the current data with this restore point (${snap.items} items, ${snap.txs} transactions, ${formatDateTime(new Date(snap.time).toISOString())})? A safety copy is saved first.`,
+                'Restore', async () => { await applyBackup(snap.data); showToast('Restore point applied.', 'success'); }, false);
+        }
+        async function deleteSnapshot(id) {
+            const snaps = await readSnaps();
+            await idb.set(snapKey(accountId()), snaps.filter(s => s.id !== id));
+            renderBackupView();
+        }
+        async function applyBackup(p) {
+            const items = (Array.isArray(p.items) ? p.items : []).map(normalizeItem).filter(Boolean);
+            const txs = (Array.isArray(p.transactions) ? p.transactions : []).map(normalizeTx).filter(Boolean);
+            await takeSnapshot('before-restore');
+            const keepItems = new Set(items.map(i => i.id));
+            state.items.forEach(i => { if (!keepItems.has(i.id)) { state.tombstones['items/' + i.id] = Date.now(); cloudDelete('items', i.id); } });
+            const keepTx = new Set(txs.map(t => t.id));
+            state.transactions.forEach(t => { if (!keepTx.has(t.id)) { state.tombstones['transactions/' + t.id] = Date.now(); cloudDelete('transactions', t.id); } });
+            const now = Date.now();
+            state.items = items.map(i => ({ ...i, updatedAt: now }));
+            state.transactions = txs;
+            state.items.forEach(i => { delete state.tombstones['items/' + i.id]; cloudPush('items', i); });
+            txs.forEach(t => { delete state.tombstones['transactions/' + t.id]; cloudPush('transactions', t); });
+            sortState(); persistLocal(); renderAll();
+        }
+
+        // =====================================================================
+        // 5. CLOUD (FIREBASE) REAL-TIME SYNC
+        // =====================================================================
+        function parseFirebaseConfig(text) {
+            text = String(text || '').trim();
+            try { const o = JSON.parse(text); if (o && typeof o === 'object') return o; } catch (e) { /* loose parse */ }
+            const cfg = {}; const re = /["']?(\w+)["']?\s*:\s*["']([^"']*)["']/g; let m;
+            while ((m = re.exec(text))) cfg[m[1]] = m[2];
+            return cfg;
+        }
+        function getCloudConfig(emailOverride = null) {
+            if (ENV_CFG) return typeof ENV_CFG === 'string' ? parseFirebaseConfig(ENV_CFG) : ENV_CFG;
+            const id = emailOverride || accountId();
+            return ls.get(cloudKey(id)) || ls.get('godown:cloudConfig');
+        }
+        const cloudConfigured = (emailOverride = null) => { const c = getCloudConfig(emailOverride); return !!(c && c.apiKey && c.projectId); };
+        const cloudAllowedForProfile = () => !!ENV_CFG || (state.profile && !state.profile.demo);
+
+        function cloudPath(kind) {
+            return ['artifacts', APP_ID, 'users', cloud.user.uid, kind === 'items' ? 'godown_items' : 'godown_transactions'];
+        }
+        function cloudPush(kind, d) {
+            if (!cloud.ready || !cloud.user) return Promise.resolve(false);
+            try {
+                const { fsM } = cloud.fb;
+                const ref = fsM.doc(cloud.db, ...cloudPath(kind), d.id);
+                return fsM.setDoc(ref, JSON.parse(JSON.stringify(d))).then(() => true).catch(e => { handleCloudError(e); return false; });
+            } catch (e) { handleCloudError(e); return Promise.resolve(false); }
+        }
+        function cloudDelete(kind, id) {
+            if (!cloud.ready || !cloud.user) return Promise.resolve(false);
+            try {
+                const { fsM } = cloud.fb;
+                return fsM.deleteDoc(fsM.doc(cloud.db, ...cloudPath(kind), id)).then(() => true).catch(e => { handleCloudError(e); return false; });
+            } catch (e) { handleCloudError(e); return Promise.resolve(false); }
+        }
+        function handleCloudError(e) {
+            console.warn('Cloud error:', e);
+            if (!navigator.onLine) return;
+            if (e && e.code === 'permission-denied') cloud.error = 'Cloud permission denied. Publish the Firestore security rules shown below, then reload.';
+            else if (e && e.code !== 'unavailable') cloud.error = (e && e.message) ? e.message : 'Unknown cloud error';
+            updateSyncStatus();
+        }
+
+        async function initCloud(creds) {
+            if (!state.profile || cloud.ready || cloud.busy) return;
+            if (!cloudConfigured() || !cloudAllowedForProfile()) { updateSyncStatus(); return; }
+            cloud.busy = true; cloud.error = ''; updateSyncStatus();
+            try {
+                if (!cloud.fb) {
+                    const [appM, authM, fsM] = await Promise.all([
+                        import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')
+                    ]);
+                    const app = appM.initializeApp(getCloudConfig());
+                    cloud.auth = authM.getAuth(app);
+                    try {
+                        cloud.db = fsM.initializeFirestore(app, { localCache: fsM.persistentLocalCache({ tabManager: fsM.persistentMultipleTabManager() }) });
+                    } catch (e) { cloud.db = fsM.getFirestore(app); }
+                    cloud.fb = { authM, fsM };
+                }
+                const { authM } = cloud.fb;
+                if (cloud.auth.authStateReady) await cloud.auth.authStateReady();
+                let user = cloud.auth.currentUser;
+
+                if (ENV_CFG) {
+                    if (!user) {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await authM.signInWithCustomToken(cloud.auth, __initial_auth_token);
+                        else await authM.signInAnonymously(cloud.auth);
+                    }
+                } else {
+                    if (user && user.email && user.email.toLowerCase() !== state.profile.email.toLowerCase()) {
+                        await authM.signOut(cloud.auth); user = null;
+                    }
+                    if (!user) {
+                        if (!creds) { cloud.busy = false; updateSyncStatus(); return; }
+                        try {
+                            await authM.signInWithEmailAndPassword(cloud.auth, creds.email, creds.password);
+                        } catch (e) {
+                            if (['auth/user-not-found', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(e.code)) {
+                                try { await authM.createUserWithEmailAndPassword(cloud.auth, creds.email, creds.password); }
+                                catch (e2) {
+                                    if (e2.code === 'auth/email-already-in-use') throw new Error('This email already has a cloud account with a different password. Use that password or reset it via Firebase.');
+                                    throw e2;
+                                }
+                            } else throw e;
+                        }
+                    }
+                }
+                cloud.user = cloud.auth.currentUser;
+                cloud.ready = !!cloud.user;
+                cloud.busy = false;
+                if (cloud.ready) attachCloudListeners();
+            } catch (e) {
+                cloud.busy = false; cloud.ready = false;
+                const transient = !navigator.onLine || (e && (e.code === 'auth/network-request-failed' || /Failed to fetch|dynamically imported|NetworkError|Load failed/i.test(String(e && e.message))));
+                if (!transient) cloud.error = e && e.code === 'auth/configuration-not-found'
+                    ? 'Enable Email/Password sign-in in Firebase Authentication.'
+                    : (e && e.message ? e.message : 'Cloud connection failed');
+            }
+            updateSyncStatus();
+        }
+
+        function attachCloudListeners() {
+            detachCloud(false);
+            const { fsM } = cloud.fb;
+            ['items', 'transactions'].forEach(kind => {
+                const col = fsM.collection(cloud.db, ...cloudPath(kind));
+                const unsub = fsM.onSnapshot(col, { includeMetadataChanges: true },
+                    (snap) => onRemote(kind, snap),
+                    (err) => handleCloudError(err));
+                cloud.unsubs.push(unsub);
+            });
+        }
+        function detachCloud(signOutToo) {
+            cloud.unsubs.forEach(u => { try { u(); } catch (e) { /* ignore */ } });
+            cloud.unsubs = []; cloud.reconciled = {};
+            cloud.meta = { items: { pending: false }, transactions: { pending: false } };
+            if (signOutToo) {
+                cloud.ready = false; cloud.user = null; cloud.busy = false;
+                if (cloud.fb && cloud.auth) { try { cloud.fb.authM.signOut(cloud.auth); } catch (e) { /* ignore */ } }
+            }
+        }
+
+        function onRemote(kind, snap) {
+            cloud.meta[kind].pending = snap.metadata.hasPendingWrites;
+            let changed = false;
+            snap.docChanges().forEach(ch => {
+                if (ch.type === 'removed') {
+                    if (removeLocalCopy(kind, ch.doc.id)) changed = true;
+                    return;
+                }
+                if (ch.doc.metadata.hasPendingWrites) return;
+                if (mergeRemote(kind, { id: ch.doc.id, ...ch.doc.data() })) changed = true;
+            });
+            if (!cloud.reconciled[kind] && !snap.metadata.fromCache) {
+                cloud.reconciled[kind] = true;
+                reconcile(kind, snap);
+                changed = true;
+            }
+            if (changed) { sortState(); persistLocal(); renderAll(); }
+            updateSyncStatus();
+        }
+        function removeLocalCopy(kind, id) {
+            const list = kind === 'items' ? state.items : state.transactions;
+            const next = list.filter(x => x.id !== id);
+            if (next.length === list.length) return false;
+            if (kind === 'items') state.items = next; else state.transactions = next;
+            return true;
+        }
+        function mergeRemote(kind, raw) {
+            if (state.tombstones[kind + '/' + raw.id]) { cloudDelete(kind, raw.id); return false; }
+            const rec = kind === 'items' ? normalizeItem(raw) : normalizeTx(raw);
+            if (!rec) return false;
+            const list = kind === 'items' ? state.items : state.transactions;
+            const i = list.findIndex(x => x.id === rec.id);
+            if (i < 0) { list.push(rec); return true; }
+            if (kind === 'items' && (rec.updatedAt || 0) > (list[i].updatedAt || 0)) { list[i] = rec; return true; }
+            return false;
+        }
+        function reconcile(kind, snap) {
+            const remote = new Map();
+            snap.forEach(d => remote.set(d.id, d.data()));
+            const prefix = kind + '/';
+            Object.keys(state.tombstones).forEach(k => {
+                if (!k.startsWith(prefix)) return;
+                const id = k.slice(prefix.length);
+                if (remote.has(id)) {
+                    // Only clear tombstone after Firestore confirms deletion
+                    cloudDelete(kind, id).then(ok => {
+                        if (ok) { delete state.tombstones[k]; persistLocal(); }
+                    });
+                } else {
+                    delete state.tombstones[k];
+                }
+            });
+            const list = kind === 'items' ? state.items : state.transactions;
+            list.forEach(l => {
+                const r = remote.get(l.id);
+                if (!r || (kind === 'items' && (l.updatedAt || 0) > (r.updatedAt || 0))) cloudPush(kind, l);
+            });
+        }
+
+        const PILL = {
+            blue: ['bg-blue-50 text-blue-700 border-blue-200', 'bg-blue-500'],
+            amber: ['bg-amber-50 text-amber-700 border-amber-200', 'bg-amber-500'],
+            rose: ['bg-rose-50 text-rose-700 border-rose-200', 'bg-rose-500'],
+            emerald: ['bg-emerald-50 text-emerald-700 border-emerald-200', 'bg-emerald-500 animate-pulse']
+        };
+        const BOX = {
+            blue: 'bg-blue-50 border-blue-200 text-blue-800', amber: 'bg-amber-50 border-amber-200 text-amber-800',
+            rose: 'bg-rose-50 border-rose-200 text-rose-800', emerald: 'bg-emerald-50 border-emerald-200 text-emerald-800'
+        };
+        function computeSync() {
+            const online = navigator.onLine;
+            const pending = cloud.meta.items.pending || cloud.meta.transactions.pending;
+            if (!online) return ['amber', 'Offline · saved on device', 'You are offline. Every change is saved on this device instantly and will upload when you reconnect.'];
+            if (!state.profile) return ['blue', 'Starting…', ''];
+            if (!cloudConfigured() || !cloudAllowedForProfile()) {
+                return ['blue', 'Online · device backup',
+                    state.profile.demo ? 'Demo mode keeps data on this device only. Create an account to enable cloud sync.'
+                        : 'Your data is saved on this device and works offline. Connect a free Firebase project below to get live online backup.'];
+            }
+            if (cloud.error) return ['rose', 'Cloud problem · tap', cloud.error];
+            if (cloud.busy) return ['blue', 'Connecting to cloud…', 'Connecting to your cloud database…'];
+            if (!cloud.ready) return ['amber', 'Cloud: sign in again', 'Cloud sync is set up but not signed in on this session. Enter your account password below and press Connect.'];
+            if (pending) return ['blue', 'Syncing…', 'Uploading your latest changes to the cloud…'];
+            return ['emerald', 'Cloud synced · live', 'All changes are backed up online in real time' + (cloud.user && cloud.user.email ? ' as ' + cloud.user.email : '') + '.'];
+        }
+        function updateSyncStatus() {
+            const pill = $('syncStatusPill'); if (!pill) return;
+            const [color, label, detail] = computeSync();
+            pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border ' + PILL[color][0];
+            $('syncDot').className = 'w-2 h-2 rounded-full ' + PILL[color][1];
+            $('syncStatusText').textContent = label;
+            pill.title = detail;
+            const box = $('cloudStatusBox');
+            if (box) { box.className = 'p-4 rounded-2xl border text-sm font-medium ' + BOX[color]; box.textContent = detail; }
+            $('offlineBanner').classList.toggle('hidden', navigator.onLine);
+        }
+
+        window.addEventListener('online', () => {
+            showToast('Back online. Syncing…', 'success');
+            if (state.profile && cloudConfigured() && !cloud.ready) initCloud(sessionCreds);
+            updateSyncStatus();
+        });
+        window.addEventListener('offline', () => { showToast('You are offline. Changes are saved on this device.', 'info'); updateSyncStatus(); });
+
+        async function connectCloud() {
+            if (!state.profile) return;
+            if (ENV_CFG) { showToast('Cloud is already provided by the host.', 'info'); return; }
+            if (state.profile.demo) { showToast('Create a real account first (demo data stays on this device).', 'error'); return; }
+            const cfg = parseFirebaseConfig($('cloudConfigInput').value);
+            if (!cfg.apiKey || !cfg.projectId) { showToast('Paste your Firebase web config (needs apiKey and projectId).', 'error'); return; }
+            let password = sessionCreds && sessionCreds.password;
+            if (!password) {
+                password = $('cloudPwInput').value;
+                if (!password) { showToast('Enter your account password to sign in to the cloud.', 'error'); return; }
+                const acc = getAccounts()[state.profile.email];
+                if (!acc || !(await verifyPassword(password, acc))) { showToast('That password does not match this account.', 'error'); return; }
+            }
+            sessionCreds = { email: state.profile.email, password };
+            const prev = getCloudConfig();
+            ls.set(cloudKey(accountId()), cfg);
+            if (cloud.fb && JSON.stringify(prev) !== JSON.stringify(cfg)) { showToast('Config changed. Reloading…', 'info'); setTimeout(() => location.reload(), 1200); return; }
+            cloud.error = '';
+            await initCloud(sessionCreds);
+            renderBackupView();
+            if (cloud.ready) showToast('Cloud sync connected!', 'success');
+        }
+        function disconnectCloud() {
+            if (ENV_CFG) { showToast('Cloud is provided by the host and cannot be disconnected.', 'info'); return; }
+            askConfirm('Disconnect cloud?', 'Live online backup will stop. Your data stays on this device and in the cloud.', 'Disconnect', () => {
+                detachCloud(true); ls.del(cloudKey(accountId())); cloud.error = '';
+                $('cloudConfigInput').value = '';
+                updateSyncStatus(); renderBackupView();
+                showToast('Cloud disconnected.', 'info');
+            }, true);
+        }
+        function copyRules() { copyToClipboard($('rulesText').textContent, 'Rules copied!'); }
+
+        // =====================================================================
+        // 6. AUTH & EMAIL OTP
+        // =====================================================================
+        const getAccounts = () => ls.get(K.accounts, {});
+
+        function fnvHash(pw, salt) {
+            let h = 2166136261; const s = salt + pw;
+            for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+            return 'fnv$' + h.toString(16);
+        }
+        async function hashPassword(pw, salt) {
+            try {
+                if (window.crypto && crypto.subtle) {
+                    const enc = new TextEncoder();
+                    const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+                    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' }, key, 256);
+                    return 'pbkdf2$' + Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (e) { /* fall back */ }
+            return fnvHash(pw, salt);
+        }
+        async function verifyPassword(pw, acc) {
+            if (!acc || !acc.hash) return false;
+            if (acc.hash.startsWith('fnv$')) return fnvHash(pw, acc.salt) === acc.hash;
+            if (acc.hash.startsWith('pbkdf2$')) return (await hashPassword(pw, acc.salt)) === acc.hash;
+            // Legacy unversioned hash compatibility
+            const h = await hashPassword(pw, acc.salt);
+            return h.endsWith('$' + acc.hash) || fnvHash(pw, acc.salt).endsWith('$' + acc.hash.replace(/^f/, ''));
+        }
+
+        function setAuthTab(mode) {
+            state.authMode = mode;
+            const isSignup = mode === 'signup';
+            $('signupNameGroup').classList.toggle('hidden', !isSignup);
+            $('authLinks').classList.toggle('hidden', isSignup);
+            $('authSubmitBtn').textContent = isSignup ? 'Create Account & Start' : 'Sign In to Godown';
+            $('authPassword').autocomplete = isSignup ? 'new-password' : 'current-password';
+            const on = 'py-2 text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition';
+            const off = 'py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+            $('tabSignup').className = isSignup ? on : off;
+            $('tabLogin').className = isSignup ? off : on;
+            $('authErrorBox').classList.add('hidden');
+        }
+        function showAuthError(msg) { const b = $('authErrorBox'); b.textContent = msg; b.classList.remove('hidden'); }
+
+        const LOCK_KEY = 'godown:lock';
+        const ALERT_EVERY = 20;
+        function recordFail(email) {
+            const all = ls.get(LOCK_KEY, {}); const l = all[email] || { n: 0 };
+            l.n++; l.last = Date.now();
+            all[email] = l; ls.set(LOCK_KEY, all);
+            const alerted = l.n % ALERT_EVERY === 0;
+            if (alerted) sendSecurityAlert(email, l.n);
+            return { n: l.n, alerted };
+        }
+        async function sendSecurityAlert(email, n) {
+            try {
+                if (!otpReady() || !navigator.onLine) return;
+                await otpApi('/api/alert', { email, count: n });
+            } catch (e) { console.warn('Alert email failed', e); }
+        }
+        function clearFails(email) { const all = ls.get(LOCK_KEY, {}); delete all[email]; ls.set(LOCK_KEY, all); }
+
+        async function handleAuthSubmit(e) {
+            e.preventDefault();
+            if ($('authWebsite').value) return showAuthError('Submission blocked.');
+            const email = $('authEmail').value.trim().toLowerCase();
+            const password = $('authPassword').value;
+            const nameInput = $('authName').value.trim();
+            if (!email || !/^\S+@\S+\.\S+$/.test(email)) return showAuthError('Please enter a valid Gmail / email address.');
+            if (password.length < 6) return showAuthError('Password must be at least 6 characters.');
+            $('authErrorBox').classList.add('hidden');
+
+            const accounts = getAccounts();
+            if (state.authMode === 'signup') {
+                if (accounts[email]) return showAuthError('An account with this email already exists on this device. Please sign in.');
+                const name = nameInput || email.split('@')[0];
+                const salt = secureSalt();
+                accounts[email] = { name, salt, hash: await hashPassword(password, salt) };
+                if (!ls.set(K.accounts, accounts)) return showAuthError('Could not save account. Browser storage is blocked.');
+                await enterApp({ name, email }, { email, password });
+                showToast('Account created!', 'success');
+            } else {
+                const acc = accounts[email];
+                if (!acc) return showAuthError('No account for this email on this device. Tap "Create Account" first.');
+                if (!(await verifyPassword(password, acc))) {
+                    const f = recordFail(email);
+                    return showAuthError('Incorrect password.' + (f.alerted ? ' A security alert has been e-mailed.' : ''));
+                }
+                // Auto-upgrade legacy/weak hashes when crypto.subtle is available
+                if (window.crypto && crypto.subtle && !acc.hash.startsWith('pbkdf2$')) {
+                    acc.salt = secureSalt();
+                    acc.hash = await hashPassword(password, acc.salt);
+                    accounts[email] = acc;
+                    ls.set(K.accounts, accounts);
+                }
+                clearFails(email);
+                if (twoStepEnabled(email)) {
+                    if (!otpReady() && navigator.onLine) await checkOtpServer();
+                    if (otpReady()) {
+                        if (!navigator.onLine) return showAuthError('Two-step login needs internet to e-mail your OTP.');
+                        return startTwoStep(email, password);
+                    }
+                }
+                await enterApp({ name: acc.name, email }, { email, password });
+                showToast('Welcome back, ' + acc.name + '!', 'success');
+            }
+        }
+        async function handleQuickDemoLogin() {
+            await enterApp({ name: 'Godown Manager', email: 'demo@godown.local', demo: true }, null);
+            showToast('Signed in with starter godown data!', 'success');
+        }
+
+        async function enterApp(profile, creds) {
+            state.profile = profile;
+            sessionCreds = creds || null;
+            state.items = []; state.transactions = []; state.tombstones = {};
+            state.invLimit = PAGE_SIZE; state.txLimit = PAGE_SIZE;
+            const had = await loadLocal();
+            if (!had && profile.demo) {
+                const now = Date.now();
+                state.items = STARTER_ITEMS.map(x => ({ ...x, updatedAt: now }));
+                state.transactions = starterTxs();
+                sortState(); persistLocal();
+            }
+            lastSnapSig = JSON.stringify([state.items, state.transactions]);
+            ls.set(K.session, { email: profile.email, name: profile.name, demo: !!profile.demo });
+
+            $('sidebarUserName').textContent = profile.name;
+            $('sidebarUserEmail').textContent = profile.demo ? 'Demo (this device)' : profile.email;
+            $('userAvatar').textContent = (profile.name || 'G').charAt(0).toUpperCase();
+            $('backupGmailInput').value = profile.demo ? '' : profile.email;
+
+            $('authScreen').classList.add('hidden');
+            $('appShell').classList.remove('hidden');
+            switchView('dashboard');
+            updateSyncStatus();
+            initCloud(sessionCreds);
+            ls.set('godown:lastActive', Date.now());
+            setTimeout(checkAutoPdf, 2500);
+        }
+
+        async function handleLogout() {
+            detachCloud(true);
+            await takeSnapshot('auto');
+            state.profile = null; sessionCreds = null;
+            state.items = []; state.transactions = []; state.tombstones = {};
+            ls.del(K.session);
+            $('appShell').classList.add('hidden');
+            $('authScreen').classList.remove('hidden');
+            $('authForm').reset();
+            closeModal('dailyPdfModal');
+            closeOtpPanel();
+            setAuthTab('login');
+            showToast('Logged out. Your data stays saved on this device.', 'info');
+        }
+
+        const OTP_RESEND_MS = 60 * 1000;
+        let otpFlow = null, otpTimer = null;
+
+        // ---- Node.js OTP server: it creates, e-mails and CHECKS the OTP (see otp-server/server.js) ----
+        const apiBase = () => String(ls.get('godown:apiBase') || window.GODOWN_API || '').replace(/\/+$/, '');
+        const otpReady = () => !!ls.get('godown:apiBase') || !!window.GODOWN_API || ls.get('godown:otpSeen') === location.origin;
+        async function checkOtpServer() {
+            try {
+                const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
+                const r = await fetch(apiBase() + '/api/health', { cache: 'no-store', signal: ctl.signal });
+                clearTimeout(tm);
+                if (r.ok) { const j = await r.json(); if (j && j.service === 'godown-otp') { ls.set('godown:otpSeen', location.origin); return true; } }
+            } catch (e) { /* server not reachable */ }
+            return false;
+        }
+        async function otpApi(path, body) {
+            const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
+            let res;
+            try {
+                res = await fetch(apiBase() + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+            } catch (e) { throw new Error('Could not reach the OTP server. Check your internet and the server address.'); }
+            finally { clearTimeout(tm); }
+            let data = {}; try { data = await res.json(); } catch (e) { /* no body */ }
+            if (!res.ok) throw new Error(data.error || ('OTP server error (' + res.status + ')'));
+            ls.set('godown:otpSeen', location.origin);
+            return data;
+        }
+
+        function otpMsg(kind, msg) {
+            const err = $('otpErrorBox'), info = $('otpInfoBox');
+            err.classList.add('hidden'); info.classList.add('hidden');
+            if (!msg) return;
+            const b = kind === 'error' ? err : info; b.textContent = msg; b.classList.remove('hidden');
+        }
+        const twoStepKey = (e) => 'godown:twostep:' + e;
+        const twoStepEnabled = (e) => ls.get(twoStepKey(e), true) !== false;
+
+        async function startTwoStep(email, password) {
+            otpFlow = { purpose: 'login2', email, creds: { email, password } };
+            $('authForm').classList.add('hidden'); $('authTabs').classList.add('hidden');
+            $('otpPanel').classList.remove('hidden');
+            $('otpTitle').textContent = 'Two-step verification';
+            $('otpVerifyBtn').textContent = 'Verify & Login';
+            $('otpResetFields').classList.add('hidden'); $('otpNewPw').required = false; $('otpNewPw2').required = false;
+            $('otpStep1').classList.add('hidden'); $('otpStep2').classList.remove('hidden');
+            $('otpServerSetup').open = false;
+            $('otpCode').value = '';
+            otpMsg('info', 'Password correct. Sending a 6-digit OTP to ' + email + '…');
+            try {
+                await issueOtp(email);
+                otpMsg('info', 'We e-mailed a 6-digit OTP to ' + email + '. Valid for 10 minutes.');
+                $('otpCode').focus();
+            } catch (err) { otpMsg('error', err.message + ' Then press Resend OTP.'); }
+            startResendTimer();
+        }
+
+        function refreshTwoStepUI() {
+            const t = $('twoStepToggle'); if (!t || !state.profile) return;
+            const demo = !!state.profile.demo, email = state.profile.email;
+            t.disabled = demo; t.checked = !demo && twoStepEnabled(email);
+            $('twoStepStatus').textContent = demo ? 'Demo mode has no e-mail.'
+                : !otpReady() ? 'Not active yet: the OTP server is not connected (Forgot password? > OTP server address).'
+                : t.checked ? 'Active. Every login needs a 6-digit OTP e-mailed to ' + email + '.'
+                : 'Off. Password alone opens the app on this device.';
+        }
+        function toggleTwoStep(on) {
+            if (!state.profile || state.profile.demo) { refreshTwoStepUI(); return; }
+            const key = twoStepKey(state.profile.email);
+            if (on) {
+                if (!otpReady()) { showToast('Connect the OTP server first (Forgot password? > OTP server address).', 'error'); refreshTwoStepUI(); return; }
+                ls.set(key, true); refreshTwoStepUI(); showToast('Two-step login is ON.', 'success'); return;
+            }
+            refreshTwoStepUI();
+            askConfirm('Turn off two-step login?', 'Anyone who knows your password could open the app on this device without the OTP.', 'Turn off', () => {
+                ls.set(key, false); refreshTwoStepUI(); showToast('Two-step login is OFF.', 'info');
+            });
+        }
+
+        function openOtpPanel(purpose) {
+            otpFlow = { purpose };
+            $('authForm').classList.add('hidden'); $('authTabs').classList.add('hidden');
+            $('otpPanel').classList.remove('hidden');
+            $('otpTitle').textContent = purpose === 'reset' ? 'Reset Password with Email OTP' : 'Login with Email OTP';
+            $('otpVerifyBtn').textContent = purpose === 'reset' ? 'Verify & Set New Password' : 'Verify & Login';
+            $('otpResetFields').classList.toggle('hidden', purpose !== 'reset');
+            $('otpNewPw').required = purpose === 'reset'; $('otpNewPw2').required = purpose === 'reset';
+            $('otpStep1').classList.remove('hidden'); $('otpStep2').classList.add('hidden');
+            const email = $('authEmail').value.trim().toLowerCase();
+            $('otpEmail').value = email;
+            $('otpCode').value = ''; $('otpNewPw').value = ''; $('otpNewPw2').value = '';
+            $('apiBaseInput').value = ls.get('godown:apiBase') || '';
+            otpMsg('', '');
+            $('otpServerSetup').open = !otpReady();
+            if (!otpReady()) {
+                otpMsg('error', 'OTP server is not connected yet. Open "OTP server address" below.');
+                checkOtpServer().then(ok => { if (ok && otpFlow) { otpMsg('', ''); $('otpServerSetup').open = false; } });
+            }
+        }
+        function closeOtpPanel() {
+            otpFlow = null; clearInterval(otpTimer);
+            const p = $('otpPanel'); if (!p) return;
+            p.classList.add('hidden');
+            $('authForm').classList.remove('hidden'); $('authTabs').classList.remove('hidden');
+        }
+        async function saveApiBase() {
+            const v = $('apiBaseInput').value.trim().replace(/\/+$/, '');
+            if (v && !/^https?:\/\//i.test(v)) { otpMsg('error', 'The address must start with http:// or https://'); return; }
+            if (v) ls.set('godown:apiBase', v); else ls.del('godown:apiBase');
+            ls.del('godown:otpSeen');
+            const ok = await checkOtpServer();
+            otpMsg(ok ? 'info' : 'error', ok ? 'Connected to the OTP server. You can send the OTP now.' : 'Could not reach the OTP server at that address. Check that it is running.');
+        }
+
+        async function issueOtp(email) {
+            if (!navigator.onLine) throw new Error('You are offline. An OTP needs internet.');
+            await otpApi('/api/otp/send', { email });
+            otpFlow = { ...otpFlow, email, sent: true, sentAt: Date.now() };
+        }
+        function startResendTimer() {
+            clearInterval(otpTimer);
+            const btn = $('otpResendBtn');
+            const tick = () => {
+                const left = Math.ceil((OTP_RESEND_MS - (Date.now() - (otpFlow ? otpFlow.sentAt : 0))) / 1000);
+                if (!otpFlow || left <= 0) { btn.disabled = false; btn.textContent = 'Resend OTP'; clearInterval(otpTimer); }
+                else { btn.disabled = true; btn.textContent = 'Resend OTP in ' + left + 's'; }
+            };
+            tick(); otpTimer = setInterval(tick, 1000);
+        }
+
+        async function handleOtpSend(e) {
+            e.preventDefault();
+            const email = $('otpEmail').value.trim().toLowerCase();
+            if (!getAccounts()[email]) { otpMsg('error', 'No account for this email on this device.'); return; }
+            const btn = $('otpSendBtn'); btn.disabled = true; btn.textContent = 'Sending…';
+            try {
+                await issueOtp(email);
+                $('otpStep1').classList.add('hidden'); $('otpStep2').classList.remove('hidden');
+                $('otpCode').value = ''; $('otpCode').focus();
+                otpMsg('info', 'OTP sent to ' + email + '. Valid for 10 minutes.');
+                startResendTimer();
+            } catch (err) { otpMsg('error', err.message); }
+            finally { btn.disabled = false; btn.textContent = 'Send OTP to Email'; }
+        }
+        async function handleOtpResend() {
+            if (!otpFlow || !otpFlow.email) return;
+            const btn = $('otpResendBtn'); btn.disabled = true; btn.textContent = 'Sending…';
+            try { await issueOtp(otpFlow.email); otpMsg('info', 'A new OTP was sent.'); }
+            catch (err) { otpMsg('error', err.message); }
+            startResendTimer();
+        }
+        async function handleOtpVerify(e) {
+            e.preventDefault();
+            if (!otpFlow || !otpFlow.sent) { otpMsg('error', 'Please request an OTP first.'); return; }
+            const isReset = otpFlow.purpose === 'reset';
+            const pw = $('otpNewPw').value, pw2 = $('otpNewPw2').value;
+            if (isReset && (pw.length < 6 || pw !== pw2)) { otpMsg('error', pw.length < 6 ? 'New password must be at least 6 characters.' : 'Passwords do not match.'); return; }
+            const vbtn = $('otpVerifyBtn'); vbtn.disabled = true;
+            try { await otpApi('/api/otp/verify', { email: otpFlow.email, otp: $('otpCode').value.trim() }); }
+            catch (err) { otpMsg('error', err.message); return; }
+            finally { vbtn.disabled = false; }
+
+            const email = otpFlow.email; const creds = otpFlow.creds || null; otpFlow.sent = false;
+            const accounts = getAccounts(), acc = accounts[email];
+            if (!acc) { otpMsg('error', 'Account not found.'); return; }
+            if (isReset) {
+                const salt = secureSalt();
+                accounts[email] = { ...acc, salt, hash: await hashPassword(pw, salt) };
+                ls.set(K.accounts, accounts);
+                // Notify user if Firebase Cloud Sync is configured so they can also reset their Firebase password
+                let cloudMsg = '';
+                if (cloudConfigured(email) && !ENV_CFG) {
+                    cloudMsg = ' Note: if you use Firebase Cloud Sync, also reset your Firebase password to match.';
+                }
+                closeOtpPanel(); setAuthTab('login');
+                $('authEmail').value = email; $('authPassword').value = '';
+                showToast('Password changed.' + cloudMsg, 'success');
+            } else {
+                closeOtpPanel();
+                await enterApp({ name: acc.name, email }, creds);
+                showToast('Verified. Welcome, ' + acc.name + '!', 'success');
+            }
+        }
+
+        // =====================================================================
+        // 7. UI HELPERS & DAILY AUTO PDF
+        // =====================================================================
+        const AUTO_PDF_EVERY = 24 * 60 * 60 * 1000;
+        const SNOOZE_MS = 5 * 60 * 1000;
+        let savingPdf = false;
+        const autoPdfKey = () => 'godown:autopdf:' + accountId();
+        const getAutoPdf = () => ls.get(autoPdfKey(), { enabled: true, last: 0 });
+        const setAutoPdf = (o) => ls.set(autoPdfKey(), o);
+
+        function buildFullReportPdf() {
+            if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('PDF library not loaded yet.');
+            const pdf = new window.jspdf.jsPDF({ orientation: 'landscape' });
+            const W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
+            const rs = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const totalValue = state.items.reduce((s, i) => s + Number(i.quantity || 0) * Number(i.unitPrice || 0), 0);
+            const byId = new Map(state.items.map(i => [i.id, i])), bySku = new Map(state.items.map(i => [i.sku, i]));
+            const txRow = (t) => {
+                const it = byId.get(t.itemId) || bySku.get(t.sku);
+                const rate = t.unitPrice != null ? t.unitPrice : (it ? it.unitPrice : null);
+                return [formatDateTime(t.createdAt), t.sku || '-', t.itemName, t.type, formatQty(t.quantity),
+                    rate != null ? rs(rate) : '-', rate != null ? rs(rate * t.quantity) : '-', t.note || '-'];
+            };
+            const TX_HEAD = ['Date & Time', 'SKU', 'Item Name', 'Type', 'Qty', 'Rate', 'Value', 'Note / Party'];
+            const now = new Date();
+            let y = 18;
+            const heading = (text) => {
+                if (y > H - 30) { pdf.addPage(); y = 18; }
+                pdf.setFontSize(13); pdf.setTextColor(79, 70, 229); pdf.text(text, 14, y); y += 3;
+            };
+            const table = (head, body, color) => {
+                pdf.autoTable({ startY: y, head: [head], body, theme: 'grid', headStyles: { fillColor: color || [79, 70, 229] }, styles: { fontSize: 8.5 }, margin: { left: 14, right: 14 } });
+                y = pdf.lastAutoTable.finalY + 10;
+            };
+
+            pdf.setFontSize(18); pdf.setTextColor(15); pdf.text('Godown Pro - Full Report', 14, y); y += 7;
+            pdf.setFontSize(9); pdf.setTextColor(100);
+            pdf.text(`Generated: ${now.toLocaleString('en-IN')} | Account: ${state.profile ? (state.profile.demo ? 'Demo' : state.profile.email) : 'Godown Pro'}`, 14, y); y += 8;
+
+            const units = state.items.reduce((s, i) => s + Number(i.quantity || 0), 0);
+            const lowItems = state.items.filter(i => i.quantity > 0 && i.quantity <= (i.minStockLevel ?? 10));
+            const outItems = state.items.filter(i => i.quantity <= 0);
+            const inCount = state.transactions.filter(t => t.type === 'IN').length;
+            heading('1. Dashboard Overview');
+            table(['Metric', 'Value'], [
+                ['Total Items (SKUs)', String(state.items.length)],
+                ['Total Stock Units', formatQty(units)],
+                ['Total Stock Value (Godown Valuation)', rs(totalValue)],
+                ['Low Stock Items', String(lowItems.length)],
+                ['Out of Stock Items', String(outItems.length)],
+                ['Transactions Logged', `${state.transactions.length} (IN: ${inCount}, OUT: ${state.transactions.length - inCount})`]
+            ]);
+
+            pdf.addPage(); y = 18;
+            heading('2. Inventory Management');
+            const inv = state.items.map(i => [i.sku, i.name, i.category || '-', i.location || '-', `${formatQty(i.quantity)} ${i.unit}`, formatQty(i.minStockLevel), rs(i.unitPrice), rs(i.quantity * i.unitPrice), getItemStatus(i).label]);
+            table(['SKU', 'Item Name', 'Category', 'Location', 'Stock Qty', 'Min Alert', 'Rate', 'Total Value', 'Status'], inv.length ? inv : [['No items yet', '', '', '', '', '', '', '', '']]);
+
+            pdf.addPage(); y = 18;
+            heading('3. Transactions Log');
+            const tx = state.transactions.map(txRow);
+            table(TX_HEAD, tx.length ? tx : [['No transactions yet', '', '', '', '', '', '', '']], [16, 185, 129]);
+
+            const pages = pdf.internal.getNumberOfPages();
+            for (let p = 1; p <= pages; p++) {
+                pdf.setPage(p); pdf.setFontSize(8); pdf.setTextColor(130);
+                pdf.text(`Page ${p} of ${pages}`, W - 14, H - 8, { align: 'right' });
+            }
+            return pdf;
+        }
+
+        function snoozePdf() {
+            const a = getAutoPdf(); a.snoozeUntil = Date.now() + SNOOZE_MS; setAutoPdf(a);
+            closeModal('dailyPdfModal'); refreshAutoPdfUI();
+        }
+        async function saveFullReport() {
+            if (savingPdf) return;
+            savingPdf = true;
+            try {
+                const pdf = buildFullReportPdf();
+                const d = new Date(), hhmm = String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+                const name = `Godown_Full_Report_${stampDate()}_${hhmm}.pdf`;
+                let saved = false;
+                if (window.showSaveFilePicker && window.isSecureContext) {
+                    try {
+                        const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'PDF report', accept: { 'application/pdf': ['.pdf'] } }] });
+                        const w = await handle.createWritable(); await w.write(pdf.output('blob')); await w.close();
+                        saved = true;
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') { snoozePdf(); showToast('Report not saved. I will ask again in 5 minutes.', 'info'); return; }
+                    }
+                }
+                if (!saved) pdf.save(name);
+                const a = getAutoPdf(); a.last = Date.now(); a.snoozeUntil = 0; setAutoPdf(a);
+                closeModal('dailyPdfModal');
+                showToast('Full report PDF saved!', 'success');
+                refreshAutoPdfUI();
+            } catch (err) { showToast('PDF error: ' + err.message, 'error'); }
+            finally { savingPdf = false; }
+        }
+        function checkAutoPdf() {
+            if (!state.profile) return;
+            const a = getAutoPdf(), now = Date.now();
+            if (!a.enabled || now - (a.last || 0) < AUTO_PDF_EVERY || now < (a.snoozeUntil || 0)) return;
+            if (!(window.jspdf && window.jspdf.jsPDF)) return;
+            const m = $('dailyPdfModal');
+            if (m && m.classList.contains('hidden')) openModal('dailyPdfModal');
+        }
+        function toggleAutoPdf(on) {
+            const a = getAutoPdf(); a.enabled = !!on; setAutoPdf(a);
+            refreshAutoPdfUI();
+            showToast(on ? 'Daily automatic PDF is ON.' : 'Daily automatic PDF is OFF.', 'info');
+        }
+        function refreshAutoPdfUI() {
+            const t = $('autoPdfToggle'); if (!t || !state.profile) return;
+            const a = getAutoPdf();
+            t.checked = !!a.enabled;
+            const snoozed = a.snoozeUntil && a.snoozeUntil > Date.now();
+            $('autoPdfStatus').textContent = !a.enabled ? 'Daily PDF reminder is off.'
+                : snoozed ? `Not saved yet. I will ask again at ${new Date(a.snoozeUntil).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}.`
+                : (a.last ? `Last PDF saved: ${formatDateTime(new Date(a.last).toISOString())}.` : 'The first daily PDF is offered after 24 hours.');
+        }
+
+        function toggleSidebar(open) {
+            $('sidebar').classList.toggle('-translate-x-full', !open);
+            $('sidebarOverlay').classList.toggle('hidden', !open);
+        }
+        function switchView(viewName) {
+            state.currentView = viewName;
+            const titles = { dashboard: 'Dashboard Overview', inventory: 'Inventory Management', transactions: 'Transactions Log', reports: 'Backup & Sync Center' };
+            $('pageTitle').textContent = titles[viewName] || 'Godown Pro';
+            ['dashboard', 'inventory', 'transactions', 'reports'].forEach(v => {
+                $('view-' + v).classList.toggle('hidden', v !== viewName);
+                const btn = $('nav-' + v);
+                if (btn) {
+                    const active = v === viewName;
+                    btn.classList.toggle('bg-indigo-600', active); btn.classList.toggle('text-white', active); btn.classList.toggle('shadow-sm', active);
+                    btn.classList.toggle('text-slate-300', !active); btn.classList.toggle('hover:bg-slate-800', !active); btn.classList.toggle('hover:text-white', !active);
+                }
+                const m = $('mnav-' + v);
+                if (m) { m.classList.toggle('text-indigo-600', v === viewName); m.classList.toggle('text-slate-500', v !== viewName); }
+            });
+            toggleSidebar(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+        }
+        function openModal(id) { const el = $(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+        function closeModal(id) { const el = $(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+
+        // Close topmost open modal on Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            for (const id of ['dailyPdfModal', 'confirmModal', 'stockModal', 'itemModal', 'viewItemModal']) {
+                const el = $(id);
+                if (el && !el.classList.contains('hidden')) {
+                    if (id === 'dailyPdfModal') snoozePdf(); else closeModal(id);
+                    break;
+                }
+            }
+        });
+
+        function askConfirm(title, message, okLabel, action, danger = true) {
+            $('confirmTitle').textContent = title;
+            $('confirmMessage').textContent = message;
+            const ok = $('confirmOkBtn');
+            ok.textContent = okLabel;
+            ok.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-white ' + (danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700');
+            pendingConfirmAction = action;
+            openModal('confirmModal');
+        }
+        $('confirmOkBtn').addEventListener('click', async () => {
+            const fn = pendingConfirmAction; pendingConfirmAction = null;
+            closeModal('confirmModal');
+            if (fn) { try { await fn(); } catch (e) { showToast('Action failed: ' + e.message, 'error'); } }
+        });
+
+        // =====================================================================
+        // 8. RENDERING (active-view only + debounced search + pagination)
+        // =====================================================================
+        function updateBadges() {
+            const lowCount = state.items.filter(i => i.quantity <= (i.minStockLevel ?? 10)).length;
+            const badge = $('sidebarLowBadge'), mBadge = $('mobileLowBadge');
+            badge.textContent = lowCount; badge.classList.toggle('hidden', lowCount === 0);
+            mBadge.textContent = lowCount; mBadge.classList.toggle('hidden', lowCount === 0); mBadge.classList.toggle('flex', lowCount > 0);
+        }
+
+        function renderAll() {
+            if (!state.profile) return;
+            updateBadges();
+            if (state.currentView === 'dashboard') renderDashboard();
+            else if (state.currentView === 'inventory') { renderCategoryDropdown(); renderInventory(); }
+            else if (state.currentView === 'transactions') renderTransactions();
+            else if (state.currentView === 'reports') renderBackupView();
+        }
+
+        function renderDashboard() {
+            const totalUnits = state.items.reduce((s, i) => s + Number(i.quantity || 0), 0);
+            const totalValue = state.items.reduce((s, i) => s + Number(i.quantity || 0) * Number(i.unitPrice || 0), 0);
+            const lowItems = state.items.filter(i => i.quantity <= (i.minStockLevel ?? 10));
+
+            $('kpiTotalItems').textContent = state.items.length;
+            $('kpiTotalUnits').textContent = formatQty(totalUnits);
+            $('kpiLowStock').textContent = lowItems.length;
+            $('kpiTotalValue').textContent = formatINR(totalValue);
+
+            const lowList = $('dashboardLowStockList');
+            lowList.innerHTML = lowItems.length === 0
+                ? `<div class="py-8 text-center text-sm text-emerald-600 font-medium">${state.items.length ? 'All items are well stocked!' : 'No items yet. Tap "Add Item" to start.'}</div>`
+                : lowItems.slice(0, 10).map(item => `
+                    <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900 text-sm truncate">${escapeHtml(item.name)}</div>
+                            <div class="text-xs text-amber-800 mt-0.5">Stock: <strong>${formatQty(item.quantity)} ${escapeHtml(item.unit)}</strong> (Min: ${formatQty(item.minStockLevel)})</div>
+                        </div>
+                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">+ Restock</button>
+                    </div>`).join('');
+
+            const recent = state.transactions.slice(0, 6);
+            const body = $('dashboardRecentTxBody'), mob = $('dashboardRecentTxMobile');
+            if (recent.length === 0) {
+                body.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No transactions yet.</td></tr>`;
+                mob.innerHTML = `<div class="py-8 text-center text-slate-400 text-sm">No transactions yet.</div>`;
+                return;
+            }
+            const chip = (tx) => `inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${tx.type === 'IN' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`;
+            body.innerHTML = recent.map(tx => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateTime(tx.createdAt)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(tx.itemName)}</td>
+                    <td class="py-3 px-4"><span class="${chip(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'}</span></td>
+                    <td class="py-3 px-4 font-semibold text-slate-800">${formatQty(tx.quantity)}</td>
+                    <td class="py-3 px-4 text-slate-500 text-xs">${escapeHtml(tx.note || '—')}</td>
+                </tr>`).join('');
+            mob.innerHTML = recent.map(tx => `
+                <div class="p-4 flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="font-semibold text-slate-900 text-sm truncate">${escapeHtml(tx.itemName)}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(tx.note || 'No note')}</div>
+                        <div class="text-[11px] text-slate-400 mt-1">${formatDateTime(tx.createdAt)}</div>
+                    </div>
+                    <span class="shrink-0 ${chip(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'} ${formatQty(tx.quantity)}</span>
+                </div>`).join('');
+        }
+
+        function renderCategoryDropdown() {
+            const select = $('invCategoryFilter'); const current = select.value;
+            const cats = [...new Set(state.items.map(i => i.category).filter(Boolean))].sort();
+            select.innerHTML = `<option value="ALL">All Categories</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            if (cats.includes(current)) select.value = current;
+        }
+
+        function debouncedRenderInventory() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { state.invLimit = PAGE_SIZE; renderInventory(); }, 180);
+        }
+        function resetInvPageAndRender() { state.invLimit = PAGE_SIZE; renderInventory(); }
+        function loadMoreInventory() { state.invLimit += PAGE_SIZE; renderInventory(); }
+
+        function renderInventory() {
+            if (!state.profile) return;
+            const q = ($('invSearch').value || '').toLowerCase().trim();
+            const cat = $('invCategoryFilter').value;
+            const status = $('invStatusFilter').value;
+
+            const filtered = state.items.filter(item => {
+                const matchQ = !q || (item.name || '').toLowerCase().includes(q) || (item.sku || '').toLowerCase().includes(q) || (item.location || '').toLowerCase().includes(q);
+                return matchQ && (cat === 'ALL' || item.category === cat) && (status === 'ALL' || getItemStatus(item).key === status);
+            });
+
+            const tbody = $('inventoryTableBody'), mobile = $('inventoryMobileCards');
+            $('invLoadMoreWrap').classList.toggle('hidden', filtered.length <= state.invLimit);
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">No matching stock items found.</td></tr>`;
+                mobile.innerHTML = `<div class="bg-white rounded-xl p-8 border border-slate-200 text-center text-slate-400 text-sm">No matching stock items found.</div>`;
+                return;
+            }
+
+            const slice = filtered.slice(0, state.invLimit);
+            tbody.innerHTML = slice.map(item => {
+                const st = getItemStatus(item), val = item.quantity * item.unitPrice;
+                return `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3.5 px-4 font-mono text-xs font-semibold text-indigo-600">${escapeHtml(item.sku)}</td>
+                    <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(item.name)}</td>
+                    <td class="py-3.5 px-4 text-slate-600">${escapeHtml(item.category || '—')}</td>
+                    <td class="py-3.5 px-4 text-slate-600 text-xs">${escapeHtml(item.location || '—')}</td>
+                    <td class="py-3.5 px-4 font-bold text-slate-900">${formatQty(item.quantity)} <span class="text-xs font-normal text-slate-500">${escapeHtml(item.unit)}</span></td>
+                    <td class="py-3.5 px-4 text-slate-700">${formatINR(item.unitPrice)}</td>
+                    <td class="py-3.5 px-4 font-semibold text-emerald-700">${formatINR(val)}</td>
+                    <td class="py-3.5 px-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${st.cls}">${st.label}</span></td>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+                        <button type="button" onclick="openViewItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100">View</button>
+                        <button type="button" onclick="copyItemDetails('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100">Copy</button>
+                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">+ IN</button>
+                        <button type="button" onclick="openStockModal('${item.id}', 'OUT')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600">- OUT</button>
+                        <button type="button" onclick="openItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Edit</button>
+                        <button type="button" onclick="confirmDeleteItem('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Del</button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            mobile.innerHTML = slice.map(item => {
+                const st = getItemStatus(item), val = item.quantity * item.unitPrice;
+                return `
+                <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="font-mono text-[11px] font-semibold text-indigo-600">${escapeHtml(item.sku)}</span>
+                            <h3 class="font-bold text-slate-900 text-base leading-snug truncate">${escapeHtml(item.name)}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.category || '—')} • ${escapeHtml(item.location || '—')}</p>
+                        </div>
+                        <span class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${st.cls}">${st.label}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2.5 text-center border border-slate-100">
+                        <div><div class="text-[10px] uppercase text-slate-400 font-semibold">Stock</div><div class="text-sm font-bold text-slate-900">${formatQty(item.quantity)} <span class="text-[11px] font-normal text-slate-500">${escapeHtml(item.unit)}</span></div></div>
+                        <div><div class="text-[10px] uppercase text-slate-400 font-semibold">Rate</div><div class="text-sm font-semibold text-slate-800">${formatINR(item.unitPrice)}</div></div>
+                        <div><div class="text-[10px] uppercase text-slate-400 font-semibold">Value</div><div class="text-sm font-bold text-emerald-700">${formatINR(val)}</div></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white active:bg-emerald-700">+ Stock IN</button>
+                        <button type="button" onclick="openStockModal('${item.id}', 'OUT')" class="py-2 rounded-lg text-xs font-semibold bg-orange-500 text-white active:bg-orange-600">- Stock OUT</button>
+                        <button type="button" onclick="openViewItemModal('${item.id}')" class="py-2 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 active:bg-indigo-100">View</button>
+                        <button type="button" onclick="copyItemDetails('${item.id}')" class="py-2 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 active:bg-sky-100">Copy</button>
+                        <button type="button" onclick="openItemModal('${item.id}')" class="py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 active:bg-slate-200">Edit</button>
+                        <button type="button" onclick="confirmDeleteItem('${item.id}')" class="py-2 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 active:bg-rose-100">Delete</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function setTxFilter(filter) { state.txFilter = filter; state.txLimit = PAGE_SIZE; renderTransactions(); }
+        function loadMoreTx() { state.txLimit += PAGE_SIZE; renderTransactions(); }
+
+        function renderTransactions() {
+            ['ALL', 'IN', 'OUT'].forEach(f => {
+                const btn = $('txFilter-' + f); if (!btn) return;
+                btn.className = 'tx-filter-btn px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition ' +
+                    (state.txFilter === f ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+            });
+            const filtered = state.transactions.filter(tx => state.txFilter === 'ALL' || tx.type === state.txFilter);
+            const tbody = $('fullTxTableBody'), mob = $('fullTxMobileCards');
+            $('txLoadMoreWrap').classList.toggle('hidden', filtered.length <= state.txLimit);
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">No transactions found.</td></tr>`;
+                mob.innerHTML = `<div class="bg-white rounded-xl p-8 border border-slate-200 text-center text-slate-400 text-sm">No transactions found.</div>`;
+                return;
+            }
+            const slice = filtered.slice(0, state.txLimit);
+            const chipCls = (tx) => tx.type === 'IN' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700';
+            tbody.innerHTML = slice.map(tx => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateTime(tx.createdAt)}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-indigo-600 font-semibold">${escapeHtml(tx.sku || '—')}</td>
+                    <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(tx.itemName)}</td>
+                    <td class="py-3 px-4"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${chipCls(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'}</span></td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${formatQty(tx.quantity)}</td>
+                    <td class="py-3 px-4 text-slate-600 text-xs">${escapeHtml(tx.note || '—')}</td>
+                    <td class="py-3 px-4 text-right"><button type="button" onclick="confirmDeleteTx('${tx.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Del</button></td>
+                </tr>`).join('');
+            mob.innerHTML = slice.map(tx => `
+                <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${chipCls(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'} ${formatQty(tx.quantity)}</span>
+                            <span class="font-mono text-[11px] text-slate-500">${escapeHtml(tx.sku || '—')}</span>
+                        </div>
+                        <div class="font-semibold text-slate-900 text-sm mt-1">${escapeHtml(tx.itemName)}</div>
+                        <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(tx.note || '—')}</div>
+                        <div class="text-[11px] text-slate-400 mt-1">${formatDateTime(tx.createdAt)}</div>
+                    </div>
+                    <button type="button" onclick="confirmDeleteTx('${tx.id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 active:bg-rose-100">Del</button>
+                </div>`).join('');
+        }
+
+        async function renderBackupView() {
+            if (!state.profile) return;
+            updateSyncStatus();
+            $('lastBackupLabel').textContent = state.lastBackupTime ? `Last manual backup: ${state.lastBackupTime}` : 'No manual backup taken in this session yet.';
+            refreshAutoPdfUI();
+            refreshTwoStepUI();
+            $('cloudEnvNote').classList.toggle('hidden', !ENV_CFG);
+            $('cloudSetupArea').classList.toggle('hidden', !!ENV_CFG);
+            const ta = $('cloudConfigInput');
+            if (document.activeElement !== ta && !ta.value) {
+                const c = getCloudConfig(); if (c) ta.value = JSON.stringify(c, null, 2);
+            }
+            const snaps = await readSnaps();
+            $('snapshotList').innerHTML = snaps.length === 0
+                ? '<p class="text-xs text-slate-400">No restore points yet. One is created automatically as you work, or press Backup Now.</p>'
+                : snaps.map(s => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold text-slate-800">${formatDateTime(new Date(s.time).toISOString())}
+                                <span class="ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${s.label === 'auto' ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-700'}">${escapeHtml(s.label)}</span></div>
+                            <div class="text-[11px] text-slate-500">${s.items} items · ${s.txs} transactions</div>
+                        </div>
+                        <div class="shrink-0 flex gap-1.5">
+                            <button type="button" onclick="restoreSnapshot('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Restore</button>
+                            <button type="button" aria-label="Delete snapshot" onclick="deleteSnapshot('${s.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">✕</button>
+                        </div>
+                    </div>`).join('');
+        }
+
+        // =====================================================================
+        // 9. CRUD ACTIONS (with decimal qty + historical unitPrice + Undo)
+        // =====================================================================
+        function openViewItemModal(id) {
+            const item = state.items.find(i => i.id === id); if (!item) return;
+            const st = getItemStatus(item);
+            const itemTxs = state.transactions.filter(t => t.itemId === item.id || t.sku === item.sku).slice(0, 5);
+            $('viewItemSku').textContent = item.sku;
+            $('viewItemName').textContent = item.name;
+            $('viewItemBody').innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="text-xs text-slate-500">${escapeHtml(item.category || '—')} • ${escapeHtml(item.location || '—')}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${st.cls}">${st.label}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center">
+                    <div><div class="text-[11px] text-slate-500">Current Stock</div><div class="text-base font-bold text-slate-900 mt-0.5">${formatQty(item.quantity)} ${escapeHtml(item.unit)}</div></div>
+                    <div><div class="text-[11px] text-slate-500">Unit Rate</div><div class="text-base font-bold text-slate-900 mt-0.5">${formatINR(item.unitPrice)}</div></div>
+                    <div><div class="text-[11px] text-slate-500">Total Value</div><div class="text-base font-bold text-emerald-700 mt-0.5">${formatINR(item.quantity * item.unitPrice)}</div></div>
+                </div>
+                <div>
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Recent History</h4>
+                    ${itemTxs.length === 0 ? '<p class="text-xs text-slate-400">No movements recorded yet.</p>' : `
+                        <div class="space-y-1.5">${itemTxs.map(t => `
+                            <div class="flex items-center justify-between gap-2 text-xs p-2 rounded-lg bg-slate-50 border border-slate-100">
+                                <span><strong class="${t.type === 'IN' ? 'text-emerald-700' : 'text-orange-600'}">${t.type} ${formatQty(t.quantity)}</strong> — ${escapeHtml(t.note || '—')}</span>
+                                <span class="text-slate-400 shrink-0">${formatDateTime(t.createdAt)}</span>
+                            </div>`).join('')}</div>`}
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="copyItemDetails('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100">Copy Info</button>
+                    <button type="button" onclick="closeModal('viewItemModal'); openItemModal('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Edit</button>
+                    <button type="button" onclick="downloadStockPdf('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Item PDF</button>
+                    <button type="button" onclick="closeModal('viewItemModal'); confirmDeleteItem('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Delete</button>
+                </div>`;
+            openModal('viewItemModal');
+        }
+
+        function copyItemDetails(id) {
+            const item = state.items.find(i => i.id === id); if (!item) return;
+            const firstTx = state.transactions.filter(t => t.itemId === item.id || t.sku === item.sku).map(t => t.createdAt).sort()[0];
+            const addedIso = item.createdAt ? new Date(item.createdAt).toISOString() : firstTx;
+            const added = addedIso ? formatDateTime(addedIso) : '-';
+            const updated = item.updatedAt ? formatDateTime(new Date(item.updatedAt).toISOString()) : '-';
+            copyToClipboard(`SKU: ${item.sku} | Item: ${item.name} | Location: ${item.location || '-'} | Stock: ${formatQty(item.quantity)} ${item.unit} | Rate: ${formatINR(item.unitPrice)} | Value: ${formatINR(item.quantity * item.unitPrice)} | Added: ${added} | Updated: ${updated}`, `Copied ${item.sku} details!`);
+        }
+
+        function nextSku() {
+            let max = 100;
+            state.items.forEach(i => { const m = /^GDN-(\d+)$/i.exec(i.sku || ''); if (m) max = Math.max(max, parseInt(m[1], 10)); });
+            return 'GDN-' + (max + 1);
+        }
+
+        function openItemModal(editId = null) {
+            $('itemForm').reset();
+            if (editId) {
+                const item = state.items.find(i => i.id === editId); if (!item) return;
+                $('itemModalTitle').textContent = 'Edit Stock Item';
+                $('itemId').value = item.id;
+                $('itemSku').value = item.sku; $('itemName').value = item.name;
+                $('itemCategory').value = item.category || ''; $('itemLocation').value = item.location || '';
+                $('itemUnit').value = item.unit || 'Bags'; $('itemQty').value = item.quantity;
+                $('itemMin').value = item.minStockLevel ?? 10; $('itemPrice').value = item.unitPrice ?? 0;
+            } else {
+                $('itemModalTitle').textContent = 'Add New Stock Item';
+                $('itemId').value = '';
+                $('itemSku').value = nextSku();
+            }
+            openModal('itemModal');
+        }
+
+        function handleSaveItem(e) {
+            e.preventDefault();
+            const existingId = $('itemId').value;
+            const sku = $('itemSku').value.trim();
+            if (state.items.some(i => i.id !== existingId && (i.sku || '').toLowerCase() === sku.toLowerCase())) {
+                showToast(`SKU "${sku}" already exists. Use a different code.`, 'error'); return;
+            }
+            const old = existingId ? state.items.find(i => i.id === existingId) : null;
+            const item = {
+                id: existingId || ('item-' + uid()),
+                sku,
+                name: $('itemName').value.trim(),
+                category: $('itemCategory').value.trim(),
+                location: $('itemLocation').value.trim(),
+                unit: $('itemUnit').value.trim() || 'Bags',
+                quantity: roundQty($('itemQty').value),
+                minStockLevel: roundQty($('itemMin').value),
+                unitPrice: Math.max(0, parseFloat($('itemPrice').value) || 0),
+                createdAt: (old && old.createdAt) || Date.now()
+            };
+            saveItem(item);
+
+            if (!old && item.quantity > 0) {
+                saveTx({ id: 'tx-' + uid(), itemId: item.id, sku: item.sku, itemName: item.name, type: 'IN', quantity: item.quantity, unitPrice: item.unitPrice, note: 'Opening Stock', createdAt: new Date().toISOString() });
+            } else if (old && old.quantity !== item.quantity) {
+                const diff = roundQty(Math.abs(item.quantity - old.quantity));
+                saveTx({ id: 'tx-' + uid(), itemId: item.id, sku: item.sku, itemName: item.name, type: item.quantity > old.quantity ? 'IN' : 'OUT', quantity: diff, unitPrice: item.unitPrice, note: 'Stock adjustment (item edited)', createdAt: new Date().toISOString() });
+            }
+            closeModal('itemModal');
+            showToast(existingId ? 'Item updated!' : 'New item added!', 'success');
+        }
+
+        function openStockModal(itemId, type) {
+            const item = state.items.find(i => i.id === itemId); if (!item) return;
+            $('stockForm').reset();
+            $('stockItemId').value = item.id; $('stockType').value = type;
+            $('stockModalTitle').textContent = type === 'IN' ? 'Stock IN (Inward Receipt)' : 'Stock OUT (Dispatch)';
+            $('stockItemLabel').textContent = `${item.sku} — ${item.name}`;
+            $('stockCurrentLabel').textContent = `Current Stock: ${formatQty(item.quantity)} ${item.unit}`;
+            const btn = $('stockSubmitBtn');
+            btn.textContent = type === 'IN' ? 'Add Stock IN' : 'Dispatch Stock OUT';
+            btn.className = 'px-5 py-2 rounded-xl text-sm font-semibold text-white shadow-sm ' + (type === 'IN' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-orange-500 hover:bg-orange-600');
+            openModal('stockModal');
+        }
+
+        function handleStockSubmit(e) {
+            e.preventDefault();
+            const item = state.items.find(i => i.id === $('stockItemId').value);
+            const type = $('stockType').value;
+            const qty = roundQty($('stockQtyInput').value);
+            const note = $('stockNoteInput').value.trim();
+            if (!item || !qty || qty <= 0) return;
+            if (type === 'OUT' && qty > item.quantity) { showToast(`Insufficient stock! Only ${formatQty(item.quantity)} ${item.unit} available.`, 'error'); return; }
+
+            saveItem({ ...item, quantity: roundQty(type === 'IN' ? item.quantity + qty : item.quantity - qty) });
+            saveTx({
+                id: 'tx-' + uid(), itemId: item.id, sku: item.sku, itemName: item.name, type, quantity: qty,
+                unitPrice: item.unitPrice,
+                note: note || (type === 'IN' ? 'Stock Inward' : 'Stock Outward'), createdAt: new Date().toISOString()
+            });
+            closeModal('stockModal');
+            showToast(`Stock ${type} (${formatQty(qty)} ${item.unit}) recorded!`, 'success');
+        }
+
+        function confirmDeleteItem(id) {
+            const item = state.items.find(i => i.id === id); if (!item) return;
+            askConfirm('Delete Stock Item', `Delete "${item.name}" (${item.sku}) from inventory? Its ledger history is kept.`, 'Delete', () => {
+                const deleted = removeItem(id);
+                showToast('Item deleted.', 'info', deleted ? () => { saveItem(deleted); showToast('Item restored!', 'success'); } : null);
+            });
+        }
+        function confirmDeleteTx(id) {
+            askConfirm('Delete Ledger Entry', 'Remove this transaction from the history log? (Stock quantity is not changed.)', 'Delete', () => {
+                const deleted = removeTx(id);
+                showToast('Transaction removed.', 'info', deleted ? () => { saveTx(deleted); showToast('Transaction restored!', 'success'); } : null);
+            });
+        }
+
+        // =====================================================================
+        // 10. REPORTS, EXPORTS (FORMULA-SAFE) & BOOT
+        // =====================================================================
+        function downloadStockPdf(singleItemId = null) {
+            try {
+                if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return; }
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'landscape' });
+                const list = singleItemId ? state.items.filter(i => i.id === singleItemId) : state.items;
+                const rs = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                pdf.setFontSize(16); pdf.text('Godown Stock Valuation Report', 14, 18);
+                pdf.setFontSize(9); pdf.setTextColor(100);
+                pdf.text(`Generated: ${new Date().toLocaleString('en-IN')} | Account: ${state.profile?.email || 'Godown Pro'}`, 14, 25);
+                const rows = list.map(i => [i.sku, i.name, i.category || '-', i.location || '-', `${formatQty(i.quantity)} ${i.unit}`, rs(i.unitPrice), rs(i.quantity * i.unitPrice), getItemStatus(i).label]);
+                const totalStock = list.reduce((s, i) => s + Number(i.quantity || 0), 0);
+                const totalValue = list.reduce((s, i) => s + Number(i.quantity || 0) * Number(i.unitPrice || 0), 0);
+                pdf.autoTable({ startY: 31, head: [['SKU', 'Item Name', 'Category', 'Location', 'Qty', 'Unit Rate', 'Total Value', 'Status']], body: rows, theme: 'grid', headStyles: { fillColor: [79, 70, 229] }, styles: { fontSize: 8.5 } });
+                const y = (pdf.lastAutoTable ? pdf.lastAutoTable.finalY : 40) + 10;
+                pdf.setFontSize(11); pdf.setTextColor(15);
+                pdf.text(`Total Items: ${list.length}   |   Total Stock: ${formatQty(totalStock)}   |   Total Valuation: ${rs(totalValue)}`, 14, y);
+                pdf.save(`godown-stock-valuation-${stampDate()}.pdf`);
+                showToast('Stock Valuation PDF downloaded!', 'success');
+            } catch (err) { showToast('PDF export error: ' + err.message, 'error'); }
+        }
+
+        function downloadTransactionsPdf() {
+            try {
+                if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return; }
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'landscape' });
+                const rs = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                pdf.setFontSize(16); pdf.text('Godown Stock IN / OUT Ledger', 14, 18);
+                pdf.setFontSize(9); pdf.setTextColor(100); pdf.text(`Generated: ${new Date().toLocaleString('en-IN')}`, 14, 25);
+                const rows = state.transactions.map(t => [formatDateTime(t.createdAt), t.sku || '-', t.itemName, t.type, formatQty(t.quantity), t.unitPrice != null ? rs(t.unitPrice) : '-', t.unitPrice != null ? rs(t.unitPrice * t.quantity) : '-', t.note || '-']);
+                pdf.autoTable({ startY: 31, head: [['Date & Time', 'SKU', 'Item Name', 'Type', 'Qty', 'Rate', 'Value', 'Note / Party']], body: rows, theme: 'grid', headStyles: { fillColor: [16, 185, 129] }, styles: { fontSize: 8.5 } });
+                pdf.save(`godown-ledger-${stampDate()}.pdf`);
+                showToast('Ledger PDF downloaded!', 'success');
+            } catch (err) { showToast('Ledger PDF error: ' + err.message, 'error'); }
+        }
+
+        function downloadExcelWorkbook() {
+            try {
+                if (typeof window.XLSX === 'undefined') { downloadCsvExport(); return; }
+                const XLSX = window.XLSX, wb = XLSX.utils.book_new();
+                const totalUnits = state.items.reduce((s, i) => s + Number(i.quantity || 0), 0);
+                const totalValue = state.items.reduce((s, i) => s + Number(i.quantity || 0) * Number(i.unitPrice || 0), 0);
+                const low = state.items.filter(i => i.quantity <= (i.minStockLevel ?? 10)).length;
+
+                const wsSummary = XLSX.utils.json_to_sheet([
+                    { Metric: 'Application', Value: 'Godown Pro - Warehouse Management System' },
+                    { Metric: 'Generated On', Value: new Date().toLocaleString('en-IN') },
+                    { Metric: 'Account', Value: safeCell(state.profile?.email || 'Godown Manager') },
+                    { Metric: 'Total Items (SKUs)', Value: state.items.length },
+                    { Metric: 'Total Stock Units', Value: totalUnits },
+                    { Metric: 'Low Stock Alerts', Value: low },
+                    { Metric: 'Total Stock Valuation (INR)', Value: Number(totalValue.toFixed(2)) },
+                    { Metric: 'Total Transactions Logged', Value: state.transactions.length }
+                ]);
+                wsSummary['!cols'] = [{ wch: 28 }, { wch: 42 }];
+                XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+
+                const invRows = state.items.map(i => ({
+                    'SKU': safeCell(i.sku), 'Item Name': safeCell(i.name), 'Category': safeCell(i.category), 'Godown / Location': safeCell(i.location),
+                    'Stock Qty': Number(i.quantity || 0), 'Unit': safeCell(i.unit), 'Min Alert Level': Number(i.minStockLevel || 0),
+                    'Unit Price (INR)': Number(i.unitPrice || 0), 'Total Value (INR)': Number(((i.quantity || 0) * (i.unitPrice || 0)).toFixed(2)),
+                    'Status': getItemStatus(i).label
+                }));
+                const wsInv = XLSX.utils.json_to_sheet(invRows.length ? invRows : [{ 'SKU': 'No items yet' }]);
+                wsInv['!cols'] = [{ wch: 12 }, { wch: 30 }, { wch: 16 }, { wch: 22 }, { wch: 12 }, { wch: 10 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 14 }];
+                XLSX.utils.book_append_sheet(wb, wsInv, 'Stock Inventory');
+
+                const txRows = state.transactions.map(t => ({
+                    'Date & Time': formatDateTime(t.createdAt), 'SKU': safeCell(t.sku), 'Item Name': safeCell(t.itemName),
+                    'Movement Type': t.type || '', 'Quantity': Number(t.quantity || 0),
+                    'Unit Rate (INR)': t.unitPrice != null ? Number(t.unitPrice) : '',
+                    'Note / Party': safeCell(t.note)
+                }));
+                const wsTx = XLSX.utils.json_to_sheet(txRows.length ? txRows : [{ 'Date & Time': 'No transactions recorded yet' }]);
+                wsTx['!cols'] = [{ wch: 22 }, { wch: 12 }, { wch: 30 }, { wch: 15 }, { wch: 12 }, { wch: 15 }, { wch: 32 }];
+                XLSX.utils.book_append_sheet(wb, wsTx, 'Transactions Ledger');
+
+                XLSX.writeFile(wb, `Godown_Data_${stampDate()}.xlsx`);
+                showToast('Excel workbook (.xlsx) downloaded!', 'success');
+            } catch (err) { showToast('Excel export error: ' + err.message, 'error'); }
+        }
+
+        function downloadCsvExport() {
+            try {
+                const headers = ['SKU', 'Item Name', 'Category', 'Location', 'Quantity', 'Unit', 'Min Alert', 'Unit Price (INR)', 'Total Value (INR)', 'Status'];
+                const esc = (v) => `"${safeCell(v).replace(/"/g, '""')}"`;
+                const lines = [headers.map(esc).join(',')];
+                state.items.forEach(i => lines.push([i.sku, i.name, i.category || '', i.location || '', i.quantity, i.unit || '', i.minStockLevel ?? 10, Number(i.unitPrice || 0).toFixed(2), (i.quantity * i.unitPrice).toFixed(2), getItemStatus(i).label].map(esc).join(',')));
+                downloadBlob(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }), `Godown_Stock_${stampDate()}.csv`);
+                showToast('CSV sheet downloaded!', 'success');
+            } catch (err) { showToast('CSV export error: ' + err.message, 'error'); }
+        }
+
+        function buildBackupPayload() {
+            return { app: 'Godown Pro', version: 3, backupTime: new Date().toISOString(), account: state.profile?.email || '', items: state.items, transactions: state.transactions };
+        }
+        function markBackupDone() {
+            state.lastBackupTime = new Date().toLocaleString('en-IN');
+            const el = $('lastBackupLabel'); if (el) el.textContent = `Last manual backup: ${state.lastBackupTime}`;
+            takeSnapshot('manual');
+        }
+        function exportJsonBackup() {
+            downloadBlob(new Blob([JSON.stringify(buildBackupPayload(), null, 2)], { type: 'application/json' }), `godown-backup-${stampDate()}.json`);
+            markBackupDone();
+            showToast('Backup JSON downloaded!', 'success');
+        }
+        function copyFullBackupJson() { copyToClipboard(JSON.stringify(buildBackupPayload(), null, 2), 'Full backup JSON copied to clipboard!'); }
+
+        async function sendBackupToGmail() {
+            const email = $('backupGmailInput').value.trim();
+            if (!/^\S+@\S+\.\S+$/.test(email)) { showToast('Please enter a valid Gmail address first.', 'error'); return; }
+            const json = JSON.stringify(buildBackupPayload(), null, 2);
+            const fileName = `godown-backup-${stampDate()}.json`;
+            const totalVal = state.items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+            const subject = `Godown Pro Backup - ${stampDate()}`;
+            const text = `Godown Management System Backup\nDate: ${new Date().toLocaleString('en-IN')}\nTotal Items: ${state.items.length}\nTotal Transactions: ${state.transactions.length}\nTotal Stock Valuation: ${formatINR(totalVal)}\n`;
+
+            try {
+                const file = new File([json], fileName, { type: 'application/json' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: subject, text });
+                    markBackupDone(); showToast('Backup shared!', 'success'); return;
+                }
+            } catch (err) { if (err && err.name === 'AbortError') return; }
+
+            exportJsonBackup();
+            if (!navigator.onLine) { showToast('Offline: backup file saved. Email it when you are online.', 'info'); return; }
+            const body = text + `\nPlease attach the downloaded "${fileName}" file to this email.`;
+            window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
+            showToast('Backup downloaded & Gmail draft opened. Attach the file.', 'success');
+        }
+
+        async function handleRestoreFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            try {
+                const parsed = JSON.parse(await file.text());
+                if (!parsed || !Array.isArray(parsed.items)) { showToast('Invalid backup file format.', 'error'); return; }
+                const nItems = parsed.items.length, nTx = Array.isArray(parsed.transactions) ? parsed.transactions.length : 0;
+                askConfirm('Restore from file?', `Replace ALL current data with this file (${nItems} items, ${nTx} transactions)? A safety restore point is saved first.`, 'Restore',
+                    async () => { await applyBackup(parsed); showToast(`Restored ${nItems} items successfully!`, 'success'); }, false);
+            } catch (err) { showToast('Failed to read backup: ' + err.message, 'error'); }
+            finally { event.target.value = ''; }
+        }
+
+        Object.assign(window, {
+            setAuthTab, handleAuthSubmit, handleQuickDemoLogin, handleLogout, toggleSidebar, switchView, openModal, closeModal,
+            debouncedRenderInventory, resetInvPageAndRender, loadMoreInventory, setTxFilter, loadMoreTx,
+            openViewItemModal, copyItemDetails, openItemModal, handleSaveItem, openStockModal, handleStockSubmit,
+            confirmDeleteItem, confirmDeleteTx, downloadStockPdf, downloadTransactionsPdf, downloadExcelWorkbook,
+            downloadCsvExport, exportJsonBackup, copyFullBackupJson, sendBackupToGmail, handleRestoreFile,
+            backupNow, restoreSnapshot, deleteSnapshot, connectCloud, disconnectCloud, copyRules,
+            toggleTwoStep, toggleAutoPdf, saveFullReport, snoozePdf, openOtpPanel, closeOtpPanel, handleOtpSend, handleOtpResend, handleOtpVerify, saveApiBase
+        });
+
+        const IDLE_MS = 30 * 60 * 1000;
+        let lastTouch = 0;
+        function touchActive() { const n = Date.now(); if (n - lastTouch > 15000) { lastTouch = n; ls.set('godown:lastActive', n); } }
+        ['click', 'keydown', 'touchstart', 'scroll', 'mousemove'].forEach(ev => window.addEventListener(ev, touchActive, { passive: true }));
+        setInterval(() => {
+            if (state.profile && Date.now() - ls.get('godown:lastActive', Date.now()) > IDLE_MS) {
+                handleLogout(); showToast('Logged out after 30 minutes of inactivity.', 'info');
+            }
+        }, 30000);
+
+        setInterval(checkAutoPdf, 60 * 1000);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkAutoPdf(); });
+
+        checkOtpServer();      // learn early whether the Node.js OTP server is reachable
+        (async function boot() {
+            let s = ls.get(K.session);
+            const last = ls.get('godown:lastActive', 0);
+            if (s && last && Date.now() - last > IDLE_MS) { ls.del(K.session); s = null; }
+            if (s) {
+                if (s.demo) await enterApp({ name: s.name || 'Godown Manager', email: 'demo@godown.local', demo: true }, null);
+                else { const acc = getAccounts()[s.email]; if (acc) await enterApp({ name: acc.name, email: s.email }, null); }
+            }
+            updateSyncStatus();
+        })();
+    </script>
+</body>
+</html>
